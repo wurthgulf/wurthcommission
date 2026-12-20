@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Pilot</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-pDwh6/jQU9WRDZNoDKH3Oct6qqQZWYbZ5uAtY0iE2Ao='; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://nkneaeprbuycolywvbvp.supabase.co; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-WXAPNqKnSKSWHTFQobaKyRWDbw/00sftuwfDchMqNL8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://nkneaeprbuycolywvbvp.supabase.co; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <meta name="project-url" content="https://nkneaeprbuycolywvbvp.supabase.co">
 <meta name="publishable-key" content="sb_publishable_ldYiIDEckgvHP_YSS2EBHw_ULf8FU0P">
 <style>
@@ -63,7 +63,7 @@ button,input,select,textarea{font:inherit;color:inherit}
  #roster .tbl td:nth-child(2):before{content:'WN '}
  #roster .tbl td:last-child{margin-top:5px}
 }
-</style></head>
+</style><style>#db-card .row{flex-wrap:wrap;gap:10px}#db-card label:not(.btn){font-size:13px;display:grid;gap:6px}#db-list th{position:sticky;top:0;background:var(--surface);z-index:2}#db-list td:first-child{position:sticky;left:0;background:var(--surface)}#db-form .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:12px}#db-form .field{display:grid;gap:5px}#db-card [hidden]{display:none!important}</style></head>
 <body>
 <div id="app">
 
@@ -1295,7 +1295,7 @@ const endpoint=document.querySelector('meta[name=project-url]').content;
 const apiKey=document.querySelector('meta[name=publishable-key]').content;
 let baseline={},expiresAt=0;
 async function requestSB(path,obj){
- if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(endpoint)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(apiKey))throw Error('Open Users_Setup.html to connect your project first.');
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(endpoint)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(apiKey))throw Error('Open Data_Admin_Setup.html to connect your project first.');
  let response;
  try{
  const headers={apikey:apiKey,'Content-Type':'application/json'};
@@ -1417,14 +1417,10 @@ async function signOut(){
  document.body.hidden=true;
  try{await api('logout')}finally{location.reload()}
 }
-window.addEventListener('beforeunload',e=>{if(!failed&&(dirty||writing)){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if(!failed&&(dirty||writing||importingStaff||document.getElementById("staff-finish"))){e.preventDefault();e.returnValue=''}});
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 let refreshInFlight=false;
-function tableCard(){
- if(sess.view==="users")return "";
- if(me()?.role!=='admin')return '';
- return '<section class="card" style="margin-bottom:16px"><h3>Supabase · Table Editor</h3><p class="small muted" style="margin:8px 0 14px">Edit users, commission_matrix, monthly_targets and daily_figures in Supabase. Click Refresh here after saving. Open Users to manage accounts.</p><a class="btn btn-sm" rel="noopener noreferrer" target="_blank" href="https://supabase.com/dashboard/project/'+new URL(endpoint).hostname.split('.')[0]+'/editor">Open Table Editor ↗</a></section>';
-}
+function tableCard(){return '<section class="card"><h3>Manage records</h3><div class="row">'+Object.entries(recordPages).map(([v,t])=>wcButton('nav',VIEWS[v].label,'data-view="'+v+'"')).join('')+'</div></section>'}
 async function refreshTables(saved=false){
  if(!access||refreshInFlight)return;
  if(writing||dirty)return toast('Wait for Supabase to finish saving.');
@@ -1640,7 +1636,7 @@ async function readTables(file) {
         const row = [];
         for (let C = rg.s.c; C <= Math.min(rg.e.c, rg.s.c + 200); C++) {
           const c = ws[X.utils.encode_cell({ r: R, c: C })]; let v = '';
-          if (c && c.v != null) v = c.t === 'n' ? (/%/.test(String(c.z || '')) ? String(Math.round(c.v * 1e12) / 1e10) + "%" : c.v) : c.t === 's' ? c.v : c.w != null ? c.w : c.v;
+          if (c && c.v != null) v = c.t==='n' && /^0{2,}$/.test(c.z||'') && Number.isInteger(c.v) ? String(c.v).padStart(c.z.length,'0') : c.t === 'n' ? (/%/.test(String(c.z || '')) ? String(Math.round(c.v * 1e12) / 1e10) + "%" : c.v) : c.t === 's' ? c.v : c.w != null ? c.w : c.v;
           row.push(v);
         }
         rows.push(row);
@@ -1718,6 +1714,9 @@ const VIEWS = {
   dash: { label: 'My dashboard', roles: ['sales'] },
   performance:{label:'My performance',roles:['sales']},earn:{label:'My earnings',roles:['sales']},tasks:{label:'My actions',roles:['sales']},challenges:{label:'My challenges',roles:['sales']},
   team: { label: 'Team overview', roles: ['admin'] },
+  plansDB:{label:'Commission Matrix',roles:['admin']},
+  targetsDB:{label:'Monthly Targets',roles:['admin']},
+  figuresDB:{label:'Daily Figures',roles:['admin']},
   uploads: { label: 'Data uploads', roles: ['admin'] },
   users: { label: 'Users', roles: ['admin'] },
   sim: { label: 'Plan simulator', roles: ['admin'] },
@@ -1759,7 +1758,7 @@ function render() {
   $('#who-name').textContent = u.name; $('#who-role').textContent = u.empId ? u.empId + (u.team ? ' · ' + u.team : '') : u.username;
 
   $('#nav').innerHTML = Object.keys(VIEWS).filter(v => allowed(v) && (v !== 'dash' || u.role === 'sales') && !(u.role==='sales'&&v==='board')).map(v => `<button type="button" data-act="nav" data-view="${v}"${sess.view === v ? ' aria-current="page"' : ''}>${u.role==='sales'?icon4(v):''}${esc(v==='calc'&&u.role==='sales'?'Simulator':VIEWS[v].label)}</button>`).join('');
-  const fn = {layout:studioConfig,executive:exec3,costs:costs3,campaigns:()=>campaignView3(false),calendar:schedule3,performance:()=>myPage3('performance'),earn:()=>myPage3('earn'),tasks:()=>myPage3('tasks'),challenges:()=>myPage3('challenges'), dash: viewDash, team: viewTeam, uploads: viewUploads, users: viewUsers, sim: viewSim, calc: viewCalc, plan: viewPlan, board: viewBoard, setup: viewSetup, account: viewAccount }[sess.view];
+  const fn = {layout:studioConfig,executive:exec3,costs:costs3,campaigns:()=>campaignView3(false),calendar:schedule3,performance:()=>myPage3('performance'),earn:()=>myPage3('earn'),tasks:()=>myPage3('tasks'),challenges:()=>myPage3('challenges'), dash: viewDash, team: viewTeam, plansDB:viewRecords,targetsDB:viewRecords,figuresDB:viewRecords,uploads: viewUploads, users: viewUsers, sim: viewSim, calc: viewCalc, plan: viewPlan, board: viewBoard, setup: viewSetup, account: viewAccount }[sess.view];
   const html = fn(); /* the view first: it records new alerts, which the top bar then counts */
   $('#top').innerHTML = topHTML();
   $('#view').innerHTML = html;
@@ -2133,6 +2132,109 @@ function calcOut() {
 }
 
 /* --- Uploads, users, setup, account --- */
+const recordPages={plansDB:'matrix',targetsDB:'targets',figuresDB:'daily'};
+let pickDB={};
+const dbBtn=(a,label,id='',main=false)=>`<button type="button" class="btn ${main?'btn-primary':'btn-sm'}" data-act="recordDB" data-op="${a}" data-ref="${esc(id)}">${label}</button>`;
+const dbOptions=(values,s)=>values.map(v=>`<option value="${esc(v)}" ${v===s?'selected':''}>${esc(v.replace('|',' · '))}</option>`).join('');
+function viewRecords(){
+ const t=recordPages[sess.view],matrix=t==='matrix',daily=t==='daily',keys=stockEntries().filter(x=>x.t===t).map(x=>x.k);
+ const k=pickDB[t]??=keys[0]||(matrix?today().slice(0,4):daily?today():today().slice(0,7));
+ const v=stockBox(t,k)?.[k],locked=stockLocked(t,k),data=v?stockRows(t,k):[matrix?MATRIX_HEAD:SPECS[t].fields.map(x=>x.label)];
+ const selector=matrix?`<label>Year<input class="input" id="up-year" type="number" min="2000" max="2200" value="${esc(k.slice(0,4))}"></label><label>Plan group<input class="input" id="up-group" value="${esc(k.slice(5))}" placeholder="Standard plan"></label>`:`<label>${daily?'Report date':'Target month'}<input class="input" type="${daily?'date':'month'}" id="${daily?'up-date':'up-month'}" value="${esc(k)}" ${daily?'max="'+today()+'"':''}></label>`;
+ return `<section class="card upl" id="db-card"><div class="card-head"><h3>${esc(k.replace('|',' · '))} · ${data.length-1} ${matrix?'rules':'records'}</h3>
+ ${locked?'<b>Closed month · Read only</b>':matrix?dbBtn('new','+ Add plan','',true)+(v?dbBtn('tier','+ Add band'):''):dbBtn('new',daily?'+ Add figures':'+ Add target','',true)}</div>
+ <div class="row" style="align-items:end">${selector}${dbBtn('open','Open period')}${keys.length?`<label>Saved periods<select id="db-period" class="input"><option value="">Choose…</option>${dbOptions(keys,k)}</select></label>`:''}</div>
+ <p class="muted">${matrix?'A plan applies to open months in the selected year. Leave the group blank for the standard plan. Percentages use points, so 0.25 means 0.25%.':daily?'Enter month-to-date totals. A date in the uploaded file name takes priority. Check the preview before importing.':'Each consultant has one target record per month. File imports merge by WN and keep existing values for blank cells.'}</p>
+ <div class="row" style="margin:12px 0">${locked?'':`<label class="btn btn-sm" for="file-${t}">Upload Excel / CSV</label><input hidden type="file" data-type="${t}" data-on="file" id="file-${t}" accept=".xlsx,.xls,.csv,.tsv" ${daily?'multiple':''}>`}
+ <button class="btn btn-sm" data-act="template" data-type="${t}">CSV template</button>${dbBtn('xlsx','Excel template')}${v?dbBtn('export','Export saved rows'):''}</div>
+ <input type="search" aria-label="Search records" id="db-search" class="input" style="max-width:360px;margin-bottom:12px" placeholder="${matrix?'Find a module or value':'Find a WN or name'}">
+ <div class="tblwrap" style="max-height:60vh"><table id="db-list" class="tbl"><thead><tr><th>Action</th>${data[0].map(x=>'<th>'+esc(x)+'</th>').join('')}</tr></thead><tbody>${data.slice(1).map((row,i)=>`<tr><td>${locked?'Closed':dbBtn('edit','Edit',matrix?i:row[0])}</td>${row.map(x=>'<td>'+esc(x)+'</td>').join('')}</tr>`).join('')}</tbody></table></div>
+ <p id="db-empty" ${v?'hidden':''}>${v?'No matching records.':'No data saved for this period. Add a record or upload a file.'}</p></section>`;
+}
+function dbPeriod(t){
+ const k=t==='matrix'?planKey($('#up-year').value,$('#up-group').value.trim()):$(t==='daily'?'#up-date':'#up-month').value;
+ if(!k||!/^\d{4}/.test(k)||+k.slice(0,4)<2000||+k.slice(0,4)>2200||(t==='matrix'&&!/^\d{4}(\|[^|]+)?$/.test(k))||(t==='daily'&&(!validDay(k)||k>today())))throw Error('Check the period. Daily reports cannot be in the future. Plan groups cannot contain |.');
+ return k;
+}
+document.addEventListener('change',e=>{
+ if(e.target.id==='db-period'&&e.target.value){pickDB[recordPages[sess.view]]=e.target.value;render()}
+});
+document.addEventListener('input',e=>{
+ if(e.target.id!=='db-search')return;
+ let n=0;for(const r of $('#db-list').tBodies[0].rows){r.hidden=!r.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase());if(!r.hidden)n++}
+ $('#db-empty').hidden=n>0;
+});
+const dbField=(key,label,val='',type='number',attrs='')=>`<label class="field">${esc(label)}<input class="input" type="${type}" name="${key}" value="${esc(val??'')}" ${type==='number'?'step="any"':''} ${attrs}></label>`;
+const dbSelect=(key,label,values,current)=>`<label class="field">${label}<select class="input" name="${key}">${dbOptions(values,current)}</select></label>`;
+function dbModal(title,body,submit,wide=false){
+ openModal(`<h3>${esc(title)}</h3><form id="db-form" class="upl">${body}<p role="alert" class="err" id="db-err"></p><div class="modal-foot">${wcButton('modal-close','Cancel')}<button class="btn btn-primary" type="submit">Save</button></div></form>`,wide);
+ $('#db-form').onsubmit=e=>{e.preventDefault();e.stopPropagation();try{
+ if(me()?.role!=='admin'||writing||dirty||refreshInFlight)throw Error('Wait for the current save to finish.');
+ submit(Object.fromEntries(new FormData(e.target)));
+ }catch(err){$('#db-err').textContent=err.message}};
+}
+function dbCheck(t,id,r){
+ if(!/^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(id))throw Error('Check WN number. Use letters, numbers, hyphens or underscores.');
+ for(const [f,v] of Object.entries(r)){
+ if(['cb','mbc'].includes(f)&&(!Number.isInteger(v)||Math.abs(v)>2147483647))throw Error('CB and MBC must be whole numbers.');
+ if((['mbc','lines'].includes(f)||t==='targets'&&['sales','collection'].includes(f))&&v<0)throw Error('Check negative targets, MBC or lines.');
+ }
+}
+function dbRecord(t,k,id){
+ const old=stockBox(t,k)?.[k]||{},row=old[id]||{},list=S.users.filter(u=>u.empId);
+ dbModal((id?'Edit':'Add')+' · '+SPECS[t].title+' · '+k,`<div class="formgrid">${dbField('wn','WN number',id,'text',id?'readonly':'required list="db-wn"')}<datalist id="db-wn">${list.map(u=>`<option value="${esc(u.empId)}">${esc(u.name)}</option>`).join('')}</datalist>${dbField('name','Name',row.name||userByEmp(id)?.name||'','text')}
+ ${SPECS[t].fields.slice(2).map(x=>dbField(x.k,x.label,row[x.k])).join('')}</div>
+ <p class="muted">Blank values clear the field in this form. Enter 0 for zero. ${t==='daily'?'Enter 95 for 95%. Clear both TF fields to calculate from targets. Keep COD separate from standard collections.':''}</p>`,d=>{
+ const wn=normId(d.wn);if(!id&&old[wn])throw Error('This WN already has a record. Use Edit.');
+ const r={};for(const {k:f} of SPECS[t].fields.slice(2))if(d[f]!=='')r[f]=Number(d[f]);
+ dbCheck(t,wn,r);if(!Object.keys(r).length)throw Error('Enter at least one figure.');
+ r.name=d.name.trim()||userByEmp(wn)?.name||'';
+ if(t==='daily')S.daily[k.slice(0,7)]??={};
+ changeStock(t,k,'Saved '+wn,{...old,[wn]:r});
+ },true);
+}
+function dbPlan(t,k,op,id){
+ const m=S.matrices[k],rows=m?matrixToRows(m).slice(1):[];
+ if(op==='new')return dbModal('Add commission plan',`<div class="formgrid">${dbField('year','Year',k.slice(0,4),'number','required min="2000" max="2200"')}${dbField('group','Plan group (blank for standard)',k.slice(5),'text')}</div>${dbSelect('source','Copy rules from',Object.keys(S.matrices),k)}<p>Review and edit the copied rules for the new year or group. Existing plans are kept.</p>`,d=>{
+ const g=d.group.trim(),key=planKey(d.year,g);
+ if(!/^\d{4}$/.test(d.year)||g.includes('|'))throw Error('Check year and group.');
+ if(S.matrices[key])throw Error('That plan exists. Choose another year or group.');
+ pickDB.matrix=key;changeStock(t,key,'Added plan',{...structuredClone(S.matrices[d.source]),year:+d.year,group:g});
+ });
+ const saveRows=()=>{
+ const recs=rows.map(([module,rowFrom,rowRule,colFrom,colRule,type,value])=>({module,rowFrom,rowRule,colFrom,colRule,type,value}));
+ const b=buildMatrix(recs,+k.slice(0,4));
+ const sorted=a=>JSON.stringify(a.map(r=>JSON.stringify(r)).sort());
+ if(sorted(rows)!==sorted(matrixToRows(b.matrix).slice(1)))throw Error('A threshold overlaps another rule. Choose a different threshold.');
+ b.matrix.group=k.slice(5);changeStock(t,k,'Commission rules updated',b.matrix);
+ };
+ if(op==='tier')return dbModal('Add a band · '+k,dbSelect('axis','Module and threshold',['Collection','Lines','Sales · STF','Sales · Turnover','Customer · CB','Customer · MBC'])+dbField('min','Lower limit','','number','required')+dbSelect('rule','Include lower limit',['>=','>'])+dbField('amount','Starting payout or rate','','number','min="0" required')+dbSelect('type','Sales only · payout type',['Fixed','Percent'])+'<p>Collection uses percentage points. Lines and customer payouts are fixed. A new grid band starts with this value across all its cells. Edit individual cells after saving.</p>',d=>{
+ const [mod,key]=d.axis.split(' · '),a=['Turnover','MBC'].includes(key)?3:1,block=rows.filter(r=>r[0]===mod);
+ if(block.some(r=>r[a]===+d.min))throw Error('That threshold exists.');
+ for(const r of block.filter(r=>r[a]===block[0][a])){const x=r.slice();x[a]=+d.min;x[a+1]=d.rule;x[5]=mod==='Sales'?d.type:r[5];x[6]=+d.amount;rows.push(x)}
+ saveRows();
+ });
+ const r=rows[id],axis=[1,3].filter(i=>r[i]!==''),orig=r.slice();
+ dbModal('Edit '+r[0]+' · '+k,`<div class="formgrid">${axis.map(i=>dbField('a'+i,i===1?'Row threshold':'Column threshold',r[i],'number','required')+(r[0]==='Sales Special'?'':dbSelect('b'+i,'Comparison',['>=','>'],r[i+1]))).join('')}${r[0]==='Sales'?dbSelect('type','Payout type',['Fixed','Percent'],r[5]):''}${dbField('amount',r[5]+' value',r[6],'number','required min="0"')}</div><p class="muted">Threshold changes apply across the entire matching band. The payout changes only for this cell. Enter 0.25 for 0.25%.</p>`,d=>{
+ for(const i of axis)for(const x of rows)if(x[0]===orig[0]&&x[i]===orig[i]){x[i]=+d['a'+i];x[i+1]=d['b'+i]||'>='}
+ r[5]=d.type||r[5];r[6]=+d.amount;saveRows();
+ });
+}
+function dbAction(el){
+ if(me()?.role!=='admin')return;
+ const t=recordPages[sess.view],{op,ref}=el.dataset;
+ try{
+ const k=dbPeriod(t);
+ if(op==='open'){pickDB[t]=k;render();return}
+ if(op==='new'&&t==='matrix')return dbPlan(t,k,op,ref);
+ if(k!==pickDB[t])throw Error('Click Open period to load the selected records first.');
+ if(op==='xlsx')return book3(t+'-template',[[SPECS[t].title,templateRows(t)]]);
+ if(op==='export')return saveFile(t+'-'+k.replace('|','-')+'.csv',toCSV(stockRows(t,k)));
+ if(stockLocked(t,k))return;
+ if(t==='matrix')dbPlan(t,k,op,ref);else dbRecord(t,k,ref);
+ }catch(e){errorBox('Check selection',e.message)}
+}
+
 function viewUploads() {
   const now = new Date(), yst = new Date(); yst.setDate(yst.getDate() - 1);
   const last = t => { const l = [...S.log].reverse().find(x => x.type === t); return l ? `Last upload: ${esc(l.file)}, ${esc(new Date(l.t).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }))}` : 'Nothing uploaded yet'; };
@@ -2155,10 +2257,107 @@ function viewUploads() {
     </tbody></table></div></section>`;
 }
 
+let importingStaff=false;
+const staffHeader=['WN Number','Name','Username','Team','Division','Plan Group'];
+function staffTemplate(){
+ if(me()?.role!=='admin')return;
+ const X=window.XLSX,b=X.utils.book_new(),s=X.utils.aoa_to_sheet([staffHeader,...Array.from({length:100},()=>[''])]);
+ s['!cols']=[18,32,24,22,22,22].map(wch=>({wch}));
+ for(let i=2;i<=101;i++)s['A'+i]={t:'s',v:'',z:'@'};
+ X.utils.book_append_sheet(b,s,'Consultants');X.writeFile(b,'Consultants.xlsx');
+}
+function staffOpen(){
+ if(me()?.role!=='admin'||importingStaff)return;
+ openModal(`<h3>Bulk upload users</h3><p>Create active sales consultant accounts from the first worksheet or a CSV. Existing accounts are skipped. Add administrators individually.</p>
+ <div class="row">${wcButton('staffTemplate','Excel template')}${wcButton('staffCSV','CSV template')}</div>
+ <p>Enter Name and WN Number as text. Username, Team, Division and Plan Group are optional. A blank username uses the WN. Use one row per person and up to 100 people per file.</p>
+ <p>Leave passwords out of the file. Each new account gets a unique password. Collect the sign-in details before closing the results.</p>
+ <label>Choose Excel or CSV<input id="staff-input" class="input" type="file" accept=".xlsx,.xls,.csv"></label>
+ <div id="staff-error" class="err" role="alert"></div><div class="modal-foot">${wcButton('modal-close','Cancel')}</div>`);
+ const input=$('#staff-input');
+ input.onchange=async()=>{
+  const file=input.files[0];if(!file)return;
+  input.disabled=true;
+  try{
+   const tables=await readTables(file);
+   if(input.isConnected)staffReview(tables[0].rows,file.name);
+  }catch(e){if(input.isConnected){$('#staff-error').textContent=e.message;input.value='';input.disabled=false}}
+ };
+}
+function staffReview(raw,file){
+ const lines=raw.filter(r=>r.some(v=>String(v??'').trim()));
+ if(lines.length<2||lines.length>101)throw Error('Include a header and 1 to 100 consultants.');
+ const headers=lines[0].map(norm);
+ const aliases=[['wnnumber','wn','employeeid'],['name','fullname','consultantname'],['username','login'],['team'],['division'],['plangroup','plan']];
+ const pos=aliases.map(a=>headers.findIndex(x=>a.includes(x)));
+ if(pos[0]<0||pos[1]<0||headers.some(h=>h&&!aliases.some(a=>a.includes(h)))||aliases.some(a=>headers.filter(h=>a.includes(h)).length>1))throw Error('Use the six template columns. Name and WN Number are required. Remove passwords, role columns and duplicate headings.');
+ const reserved=new Set(S.users.flatMap(u=>[u.username,u.empId].filter(Boolean).map(v=>v.toLowerCase()))),counts=new Map();
+ const items=lines.slice(1).map((r,i)=>{
+  const [wn,name,user,team,division,plan]=pos.map(j=>String(r[j]??'').trim()),username=(user||wn).toLowerCase(),keys=[...new Set([username,wn.toLowerCase()])];
+  for(const key of keys)counts.set(key,(counts.get(key)||0)+1);
+  let reason='';
+  if(!name||name.length>120)reason='Check name';
+  else if(!/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/.test(wn)||/^(constructor|prototype)$/i.test(wn))reason='Invalid WN';
+  else if(!/^[a-z0-9][a-z0-9._+-]{0,127}$/.test(username))reason='Invalid username';
+  else if(keys.some(x=>reserved.has(x)))reason='Already in use';
+  else if(r.some((x,j)=>!headers[j]&&String(x??'').trim()))reason='Extra columns';
+  return {wn:wn.toUpperCase(),name,username,team,division,plan,reason,keys};
+ });
+ for(const r of items)if(!r.reason&&r.keys.some(x=>counts.get(x)>1))r.reason='Duplicate in file';
+ const ready=items.filter(x=>!x.reason),version=revision;
+ openModal(`<h3>Review new users</h3><p>${esc(file)} · ${ready.length} ready · ${items.length-ready.length} skipped</p>
+ <div class="tblwrap" style="max-height:42vh"><table class="tbl"><thead><tr><th>Status</th>${staffHeader.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${items.map(r=>'<tr>'+[r.reason||'Ready',r.wn,r.name,r.username,r.team,r.division,r.plan].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
+ <p>Check every WN. It grants access to that consultant’s figures. Only ready rows will be created. Accounts save one at a time. Keep this window open.</p>
+ <div role="status" id="staff-progress"></div><div class="modal-foot">${wcButton('modal-close','Cancel')}<button class="btn btn-primary" id="staff-go" ${ready.length?'':'disabled'}>Create ${ready.length} users</button></div>`,true);
+ $('#staff-go').onclick=async()=>{
+  if(importingStaff||!ready.length||me()?.role!=='admin')return;
+  const status=$('#staff-progress');
+  if(writing||dirty||refreshInFlight||revision!==version){status.textContent='Refresh your data and review the file again.';return}
+  importingStaff=true;$('#staff-go').parentElement.inert=true;$('#shell').inert=true;
+  const results=[];let error='',expected=version;
+  const call=async payload=>{
+   const res=await requestSB('/rest/v1/rpc/commission_api',{op:'account',session_key:access,expected,payload});
+   if(!res?.ok)throw Error('No save confirmation. Check the directory after refreshing.');
+  };
+  const reload=async()=>{
+   const res=await requestSB('/rest/v1/rpc/commission_api',{op:'load',session_key:access});
+   if(!res?.version||res.uid!==sess.uid)throw Error('Please sign in again.');
+   expected=res.version;return res.state.users;
+  };
+  try{
+   for(const {name,username,wn,team,division,plan} of ready){
+    status.textContent='Creating '+(results.length+1)+' of '+ready.length+' · '+wn;
+    const password=Array.from(crypto.getRandomValues(new Uint8Array(22)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%*-'[x%64]).join('');
+    await call({action:'create',role:'sales',name,username,wn,password});
+    const saved={name,username,wn,password,info:'Created'};results.push(saved);
+    const edit=!!(team||division||plan);
+    if(edit)saved.info='Created · check profile';
+    if(edit||results.length<ready.length){
+     const users=await reload(),person=users.find(x=>x.username===username&&x.empId===wn);
+     if(!person)throw Error('Check the new profile before continuing.');
+     if(edit){
+      await call({action:'edit',id:person.id,name,username,team,division,plan,joined:'',left:''});
+      saved.info='Created';if(results.length<ready.length)await reload();
+     }
+    }
+   }
+  }catch(e){error=e.message}finally{importingStaff=false;$('#shell').inert=false}
+  if(!access||failed)return;
+  openModal(`<h3>${results.length} of ${ready.length} accounts confirmed</h3>
+   ${error?'<p class="err">'+esc(error)+' Import stopped. Refresh and verify the directory before retrying. Existing accounts will be skipped.</p>':''}
+   <p>Copy each password privately before closing. Passwords cannot be displayed again. Use Reset password if necessary. These passwords remain valid until reset.</p>
+   <div class="tblwrap"><table class="tbl"><thead><tr><th>WN</th><th>Name</th><th>Username</th><th>Status</th><th>Password</th></tr></thead><tbody>${results.map((x,i)=>'<tr>'+[x.wn,x.name,x.username,x.info].map(v=>'<td>'+esc(v)+'</td>').join('')+'<td><button class="btn btn-sm" data-showpw="'+i+'">Show</button> <button class="btn btn-sm" data-copypw="'+i+'">Copy</button></td></tr>').join('')}</tbody></table></div>
+   <div class="modal-foot"><button class="btn btn-primary" id="staff-finish">Done and refresh</button></div>`,true);
+  document.querySelectorAll('[data-showpw]').forEach(b=>b.onclick=()=>{b.textContent=b.textContent==='Show'?results[b.dataset.showpw].password:'Show'});
+  document.querySelectorAll('[data-copypw]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(results[b.dataset.copypw].password);b.textContent='Copied'}catch{b.textContent='Use Show'}});
+  $('#staff-finish').onclick=()=>{if(results.length&&!confirm('Have you collected the passwords? Closing clears them from this screen.'))return;results.length=0;$('#staff-finish').remove();closeModal();refreshTables(true)};
+ };
+}
+
 function viewUsers(){
  if(me()?.role!=='admin')return '';
  const btn=(a,label,id='')=>`<button type="button" class="btn btn-sm ${a==='create'?'btn-primary':''}" data-act="directory" data-command="${a}" data-id="${esc(id)}">${label}</button>`;
- return `<section class="card"><div class="card-head"><h3>Manage users</h3>${btn('create','+ Add user')}</div>
+ return `<section class="card"><div class="card-head"><h3>Manage users</h3><div class="row">${wcButton('staffOpen','Bulk upload users')}${btn('create','+ Add user')}</div></div>
  <p class="muted">${S.users.filter(x=>x.active).length} active · ${S.users.filter(x=>!x.active).length} inactive &nbsp; · &nbsp; Consultants can sign in with their username or WN.</p>
  <input class="input" type="search" id="find-account" aria-label="Search accounts" placeholder="Find a name, username or WN" style="max-width:390px;margin:8px 0 16px">
  <div class="tblwrap" id="roster"><table class="tbl"><thead><tr><th>Account</th><th>WN</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody id="user-rows">${S.users.map(u=>`<tr><td><b>${esc(u.name)}</b>${u.id===sess.uid?' (you)':''}<br><span class="muted">${esc(u.username)}</span></td><td>${esc(u.empId||'—')}</td><td>${u.role==='admin'?'Administrator':'Consultant'}</td>
@@ -2253,7 +2452,7 @@ function openModal(html, wide) {
   $('#modal-root').innerHTML = `<div class="modal-bg" data-act="modal-bg"><div class="modal${wide ? ' wide' : ''}" role="dialog" aria-modal="true">${html}</div></div>`;
   const f = $('#modal-root input:not([type=hidden]), #modal-root select, #modal-root textarea, #modal-root button'); if (f) f.focus();
 }
-function closeModal() { stop6?.abort(); $('#modal-root').innerHTML = ''; pending = null; batch = null; confirmFn = null; }
+function closeModal() { if(importingStaff||$('#staff-finish'))return;stop6?.abort(); $('#modal-root').innerHTML = ''; pending = null; batch = null; confirmFn = null; }
 function confirmBox(title, text, ok, fn, danger) {
   openModal(`<h3>${esc(title)}</h3><p class="muted" style="margin:0">${esc(text)}</p><div class="modal-foot"><button class="btn" type="button" data-act="modal-close">Cancel</button><button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" type="button" data-act="confirm-ok">${esc(ok)}</button></div>`);
   confirmFn = fn;
@@ -2279,6 +2478,7 @@ async function saveFile(filename, data) {
 
 function templateRows(type) {
   const sales = S.users.filter(u => u.role === 'sales' && u.empId), list = sales;
+  if(type==='matrix'&&S.matrices[planKey($('#up-year').value,$('#up-group').value.trim())])return matrixToRows(S.matrices[planKey($('#up-year').value,$('#up-group').value.trim())]);
   if (type === 'matrix') return matrixToRows(matrixFor((Number($('#up-year').value) || new Date().getFullYear()) + '-01', null, $('#up-group').value.trim()));
   if (type === 'targets') { const t = S.targets[$('#up-month').value] || {}; return [['WN Number', 'Name', 'Sales Target', 'Collection Target', 'MBC Target', 'CB Target', 'Lines per Day Target'], ...list.map(u => { const x = t[u.empId] || {}; return [u.empId, u.name, x.sales ?? '', x.collection ?? '', x.mbc ?? '', x.cb ?? '', x.lines ?? '']; })]; }
   if (type === 'daily') return [['WN Number', 'Name', 'STF%', 'Turnover', 'Collection TF%', 'Collected Amount', 'CB', 'MBC', 'Avg. Lines per Day', 'COD & Advance'], ...list.map(u => [u.empId, u.name, '', '', '', '', '', '', '', ''])];
@@ -2325,7 +2525,7 @@ function buildRecords() {
     }
     if (r.length === hdr.length && r.every((c, i) => norm(c) === norm(hdr[i]))) return;
     const o = {}; spec.fields.forEach(f => { o[f.k] = get(r, f.k); });
-    if (Pn.type === 'matrix') { if (!o.module || parseNum(o.value) == null) { skipped++; return; } out.push(o); }
+    if (Pn.type === 'matrix') { if(Object.values(o).every(x=>!x))return; if (!o.module || parseNum(o.value) == null) { skipped++; return; } out.push(o); }
 
     else if(Pn.type==='recovery'){
       const id=normId(o.empId),code=normId(o.code),amount=parseNum(o.amount),days=parseNum(o.days);
@@ -2404,6 +2604,13 @@ function buildRecords() {
       if (out.some(r=>requiredDaily.some(([k])=>r[k]==null))) warns.push('Partial data. Earlier figures may appear provisionally. All required KPIs must be supplied for the final date.');
     }
   }
+  if(['daily','targets'].includes(Pn.type))for(const r of out)try{dbCheck(Pn.type,r.id,r)}catch(e){errors.push(r.id+' · '+e.message)}
+  if(Pn.type==='matrix'&&out.length){
+   const plan=buildMatrix(out,parseInt(Pn.period)).matrix,flat=matrixToRows(plan).slice(1);
+   const canon=rows=>JSON.stringify(rows.map(x=>JSON.stringify(x)).sort());
+   const incoming=out.map(r=>[r.module,r.rowFrom===''?'':parseNum(r.rowFrom),r.rowRule,r.colFrom===''?'':parseNum(r.colFrom),r.colRule,r.type,parseNum(r.value)]);
+   if(skipped||canon(flat)!==canon(incoming)||incoming.some(r=>r[6]<0)||!/^\d{4}(\|[^|]+)?$/.test(Pn.period))errors.push('Use a complete commission template. Check for duplicate thresholds, missing cells, invalid rules and negative payouts.');
+  }
   return { out, skipped, warns, errors };
 }
 function renderPreview() {
@@ -2462,6 +2669,7 @@ async function commitUpload() {
 
   S.log.push({ t: now, type: Pn.type, file: Pn.file, rows: b.out.length, by: u.username, period: Pn.period });
   if (S.log.length > 200) S.log = S.log.slice(-200);
+  if(recordPages[sess.view]===Pn.type)pickDB[Pn.type]=Pn.period;
   const label = SPECS[Pn.type].title, n = b.out.length;
   audit('Upload', label + ': ' + Pn.file + ', ' + n + ' row(s)' + (Pn.period ? ', ' + Pn.period.replace('|', ' / ') : ''));
   if(!storeImport(original,previousMonth)) return;
@@ -2541,7 +2749,7 @@ function changeClose(ym,next) {
   }
   teamCache=null; render(); toast(ymLabel(ym)+(next?' is closed.':' is open.'));
 }
-const ACT = {
+const ACT = {staffOpen,staffTemplate,staffCSV:()=>saveFile('Consultants.csv',toCSV([staffHeader])),recordDB:dbAction,
   refreshTables:()=>refreshTables(),directory:directoryDialog,
   'pw-toggle': el => { const i = $('#li-pass'), show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.textContent = show ? 'Hide' : 'Show'; el.setAttribute('aria-pressed', show); },
 logout: signOut,
@@ -2968,6 +3176,8 @@ function provisional(ym,id,date,raw) {
   return row;
 }
 async function handleFiles(type, files) {
+  if(me()?.role!=='admin')return;
+  if(recordPages[sess.view])try{dbPeriod(type)}catch(e){return errorBox('Check selection',e.message)}
   files = [...files]; if (!files.length) return;
   if (type === 'daily' && files.length > 1) return handleBatch(files);
   return handleFile(type, files[0]);
@@ -4053,7 +4263,7 @@ function changeStock(t,k,label,value){
  if(!box)return;
  remember3(t,k,box[k]);S.undo={t:Date.now(),type:t,period:k,file:label,prev:box[k]??null,manual:true};
  if(value==null){delete box[k];if(t==='daily'&&!Object.keys(box).length)delete S.daily[k.slice(0,7)]}else box[k]=value;
- audit(label,k);simM=null;teamCache=null;
+ audit(label,k);simM=null;teamCache=null;rankCache=null;
  if(!storeImport(original,sess.ym))return;
  closeModal();render();toast(label+' saved.');$('#wc-stock')?.scrollIntoView({block:'start'});
 }
