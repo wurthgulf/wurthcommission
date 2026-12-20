@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Pilot</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-jmrvsGh5rzeRl9oUYnvjFm7588Hn3TSPPV8DQzGYil4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://nkneaeprbuycolywvbvp.supabase.co; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-BhLcHzgpbF45MGJn1kBtWu3IJBJgKEhs7hQXRDsjw3w='; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://nkneaeprbuycolywvbvp.supabase.co; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <meta name="project-url" content="https://nkneaeprbuycolywvbvp.supabase.co">
 <meta name="publishable-key" content="sb_publishable_ldYiIDEckgvHP_YSS2EBHw_ULf8FU0P">
 <style>
@@ -1295,7 +1295,7 @@ const endpoint=document.querySelector('meta[name=project-url]').content;
 const apiKey=document.querySelector('meta[name=publishable-key]').content;
 let baseline={},expiresAt=0;
 async function requestSB(path,obj){
- if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(endpoint)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(apiKey))throw Error('Open Admin_2027_Setup.html to connect your project first.');
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(endpoint)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(apiKey))throw Error('Open Admin_6_Character_Setup.html to connect your project first.');
  let response;
  try{
  const headers={apikey:apiKey,'Content-Type':'application/json'};
@@ -2274,7 +2274,7 @@ function staffOpen(){
  openModal(`<h3>Bulk upload users</h3><p>Create active sales consultant accounts from the first worksheet or a CSV. Existing accounts are skipped. Add administrators individually.</p>
  <div class="row">${wcButton('staffTemplate','Excel template')}${wcButton('staffCSV','CSV template')}</div>
  <p>Enter Name and WN Number as text. Username, Team, Division and Plan Group are optional. A blank username uses the WN. Use one row per person and up to 100 people per file.</p>
- <p>Password is required for every new user. Use text with at least 15 characters and at most 72 UTF-8 bytes. Avoid spaces at either end. Keep the file private and remove it after use.</p>
+ <p>Password is required for every new user. Use text with at least 6 characters and at most 72 UTF-8 bytes. Avoid spaces at either end. Keep the file private and remove it after use.</p>
  <label>Choose Excel or CSV<input id="staff-input" class="input" type="file" accept=".xlsx,.xls,.csv"></label>
  <div id="staff-error" class="err" role="alert"></div><div class="modal-foot">${wcButton('modal-close','Cancel')}</div>`);
  const input=$('#staff-input');
@@ -2308,7 +2308,7 @@ function staffReview(raw,file){
   else if(typeof password!=='string')reason='Use text for Password';
   else if(!password)reason='Missing password';
   else if(password!==password.trim()||/[\r\n\x00]/.test(password))reason='Check password spacing';
-  else if([...password].length<15||new TextEncoder().encode(password).length>72)reason='Check password length';
+  else if([...password].length<6||new TextEncoder().encode(password).length>72)reason='Use 6 or more characters, up to 72 UTF-8 bytes';
   return {wn:wn.toUpperCase(),name,username,team,division,plan,reason,keys,password};
 
  });
@@ -2386,7 +2386,7 @@ function directoryDialog(el){
  ${edit?field('Full name','name',u.name)+field('Username','username',u.username)+`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0 12px">${[['Team','team'],['Division','division'],['Plan group','plan'],['Joining date','joined'],['Leaving date','left']].map(([label,k])=>field(label,k,u[k]||'',['left','joined'].includes(k)?'date':'text',false)).join('')}</div><div id="rename-pw" hidden><p>Changing the username requires a new password and ends current sessions.</p>${field('New password','password','','password',false)+field('Confirm password','repeat','','password',false)}</div>`:''}
  ${create||assign?field('WN number','wn',u?.empId):''}
  <p class="muted" id="directory-tip">${edit?'Use Change WN for report access. A leaving date alone does not deactivate an account.':create?'Leave username blank for WN-only login. New accounts are active immediately.':assign?'Verify the WN against your reports. This changes access to commission records and ends existing sessions. A WN-only username will also change. Account status stays the same.':a==='reset'?'This ends all sessions for this user and keeps their account status unchanged.':a==='activate'?'Allow this user to sign in again?':'End all sessions and block sign-in? Their reports will be kept.'}</p>
- ${pass?field('New password','password','','password')+field('Confirm password','repeat','','password')+'<p class="small muted">Use at least 15 characters and at most 72 UTF-8 bytes. Share the password privately.</p>':''}
+ ${pass?field('New password','password','','password')+field('Confirm password','repeat','','password')+'<p class="small muted">Use at least 6 characters and at most 72 UTF-8 bytes. Share the password privately.</p>':''}
  <div role="alert" style="color:#ba0014" id="directory-error"></div><div class="modal-foot"><button type="button" class="btn" data-act="modal-close">Cancel</button><button type="submit" class="btn ${a==='deactivate'?'btn-danger':'btn-primary'}">${edit?'Save profile':title}</button></div></form>`);
  const form=$('#directory-form'),items=form.elements,err=$('#directory-error'),version=revision;
  if(edit)items.username.oninput=()=>{$('#rename-pw').hidden=items.username.value.trim().toLowerCase()===u.username};
@@ -2402,7 +2402,7 @@ function directoryDialog(el){
   const needsPassword=pass||(edit&&data.username.trim().toLowerCase()!==u.username);
   if(!needsPassword)delete data.password;
   if(needsPassword&&data.password!==data.repeat){err.textContent='Passwords must match.';return}
-  if(needsPassword&&([...data.password.trim()].length<15||new TextEncoder().encode(data.password).length>72)){err.textContent='Check the password length.';return}
+  if(needsPassword&&([...data.password.trim()].length<6||new TextEncoder().encode(data.password).length>72)){err.textContent='Use at least 6 characters and at most 72 UTF-8 bytes.';return}
   if(create&&data.role==='admin'&&!confirm('Give this user full administrator access?'))return;
   delete data.repeat;form.inert=true;err.textContent='Saving…';
   try{
