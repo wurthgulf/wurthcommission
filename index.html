@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Pilot</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-WXAPNqKnSKSWHTFQobaKyRWDbw/00sftuwfDchMqNL8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://nkneaeprbuycolywvbvp.supabase.co; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-jmrvsGh5rzeRl9oUYnvjFm7588Hn3TSPPV8DQzGYil4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://nkneaeprbuycolywvbvp.supabase.co; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <meta name="project-url" content="https://nkneaeprbuycolywvbvp.supabase.co">
 <meta name="publishable-key" content="sb_publishable_ldYiIDEckgvHP_YSS2EBHw_ULf8FU0P">
 <style>
@@ -1295,7 +1295,7 @@ const endpoint=document.querySelector('meta[name=project-url]').content;
 const apiKey=document.querySelector('meta[name=publishable-key]').content;
 let baseline={},expiresAt=0;
 async function requestSB(path,obj){
- if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(endpoint)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(apiKey))throw Error('Open Data_Admin_Setup.html to connect your project first.');
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(endpoint)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(apiKey))throw Error('Open Admin_2027_Setup.html to connect your project first.');
  let response;
  try{
  const headers={apikey:apiKey,'Content-Type':'application/json'};
@@ -1622,7 +1622,7 @@ function parseMD(text) {
   return rows.length ? rows : parseCSV(text);
 }
 /* Simple reading of a PDF page: one row per text line, cells split at wide gaps. Used when no table structure is found. */
-async function readTables(file) {
+async function readTables(file,staffOnly=false) {
   const ext = (file.name.split('.').pop() || '').toLowerCase();
   if (ext === 'xlsx' || ext === 'xls' || ext === 'xlsm') {
     if(!window.XLSX)await loadScript(LIBS.xlsx);
@@ -1636,6 +1636,7 @@ async function readTables(file) {
         const row = [];
         for (let C = rg.s.c; C <= Math.min(rg.e.c, rg.s.c + 200); C++) {
           const c = ws[X.utils.encode_cell({ r: R, c: C })]; let v = '';
+          if(staffOnly&&c?.f)throw Error('Use plain text and values only. Remove formulas from the user workbook.');
           if (c && c.v != null) v = c.t==='n' && /^0{2,}$/.test(c.z||'') && Number.isInteger(c.v) ? String(c.v).padStart(c.z.length,'0') : c.t === 'n' ? (/%/.test(String(c.z || '')) ? String(Math.round(c.v * 1e12) / 1e10) + "%" : c.v) : c.t === 's' ? c.v : c.w != null ? c.w : c.v;
           row.push(v);
         }
@@ -1643,14 +1644,16 @@ async function readTables(file) {
       }
       return rows.filter(r => r.some(x => String(x).trim() !== ''));
     };
-    const tables = wb.SheetNames.map(n => ({ name: n, rows: sheetRows(wb.Sheets[n]) })).filter(t => t.rows.length);
+    const tables = (staffOnly?wb.SheetNames.slice(0,1):wb.SheetNames).map(n => ({ name: n, rows: sheetRows(wb.Sheets[n]) })).filter(t => t.rows.length);
     if (!tables.length) throw new Error('This workbook has no rows.');
-    return tables;
+    if(!staffOnly&&tables.some(t=>t.rows[0]?.some(v=>norm(v)==='password')))throw Error('Use Users → Bulk upload users for password files.');
+  return tables;
   }
   if(ext==='pdf')throw Error('Use CSV or Excel for the pilot.');
   const text = await file.text();
   const rows = ext === 'md' || ext === 'markdown' ? parseMD(text) : parseCSV(text);
   if (!rows.length) throw new Error('This file has no rows.');
+  if(!staffOnly&&rows[0].some(v=>norm(v)==='password'))throw Error('Use Users → Bulk upload users for password files.');
   return [{ name: file.name, rows }];
 }
 
@@ -2258,20 +2261,20 @@ function viewUploads() {
 }
 
 let importingStaff=false;
-const staffHeader=['WN Number','Name','Username','Team','Division','Plan Group'];
+const staffHeader=['WN Number','Name','Username','Team','Division','Plan Group','Password'];
 function staffTemplate(){
  if(me()?.role!=='admin')return;
- const X=window.XLSX,b=X.utils.book_new(),s=X.utils.aoa_to_sheet([staffHeader,...Array.from({length:100},()=>[''])]);
- s['!cols']=[18,32,24,22,22,22].map(wch=>({wch}));
- for(let i=2;i<=101;i++)s['A'+i]={t:'s',v:'',z:'@'};
- X.utils.book_append_sheet(b,s,'Consultants');X.writeFile(b,'Consultants.xlsx');
+ const X=window.XLSX,b=X.utils.book_new(),s=X.utils.aoa_to_sheet([staffHeader,...Array.from({length:100},()=>['','','','','','',''])]);
+ s['!cols']=[18,32,24,22,22,22,36].map(wch=>({wch}));
+ for(let i=2;i<=101;i++)for(const col of ['A','C','G'])s[col+i]={t:'s',v:'',z:'@',s:{numFmt:'@'}};s['!autofilter']={ref:'A1:G101'};
+ X.utils.book_append_sheet(b,s,'Consultants');X.writeFile(b,'Consultants_Password.xlsx');
 }
 function staffOpen(){
  if(me()?.role!=='admin'||importingStaff)return;
  openModal(`<h3>Bulk upload users</h3><p>Create active sales consultant accounts from the first worksheet or a CSV. Existing accounts are skipped. Add administrators individually.</p>
  <div class="row">${wcButton('staffTemplate','Excel template')}${wcButton('staffCSV','CSV template')}</div>
  <p>Enter Name and WN Number as text. Username, Team, Division and Plan Group are optional. A blank username uses the WN. Use one row per person and up to 100 people per file.</p>
- <p>Leave passwords out of the file. Each new account gets a unique password. Collect the sign-in details before closing the results.</p>
+ <p>Password is required for every new user. Use text with at least 15 characters and at most 72 UTF-8 bytes. Avoid spaces at either end. Keep the file private and remove it after use.</p>
  <label>Choose Excel or CSV<input id="staff-input" class="input" type="file" accept=".xlsx,.xls,.csv"></label>
  <div id="staff-error" class="err" role="alert"></div><div class="modal-foot">${wcButton('modal-close','Cancel')}</div>`);
  const input=$('#staff-input');
@@ -2279,7 +2282,7 @@ function staffOpen(){
   const file=input.files[0];if(!file)return;
   input.disabled=true;
   try{
-   const tables=await readTables(file);
+   const tables=await readTables(file,true);
    if(input.isConnected)staffReview(tables[0].rows,file.name);
   }catch(e){if(input.isConnected){$('#staff-error').textContent=e.message;input.value='';input.disabled=false}}
  };
@@ -2288,25 +2291,31 @@ function staffReview(raw,file){
  const lines=raw.filter(r=>r.some(v=>String(v??'').trim()));
  if(lines.length<2||lines.length>101)throw Error('Include a header and 1 to 100 consultants.');
  const headers=lines[0].map(norm);
- const aliases=[['wnnumber','wn','employeeid'],['name','fullname','consultantname'],['username','login'],['team'],['division'],['plangroup','plan']];
+ const aliases=[['wnnumber','wn','employeeid'],['name','fullname','consultantname'],['username','login'],['team'],['division'],['plangroup','plan'],['password']];
  const pos=aliases.map(a=>headers.findIndex(x=>a.includes(x)));
- if(pos[0]<0||pos[1]<0||headers.some(h=>h&&!aliases.some(a=>a.includes(h)))||aliases.some(a=>headers.filter(h=>a.includes(h)).length>1))throw Error('Use the six template columns. Name and WN Number are required. Remove passwords, role columns and duplicate headings.');
+ if(pos[0]<0||pos[1]<0||pos[6]<0||headers.some(h=>h&&!aliases.some(a=>a.includes(h)))||aliases.some(a=>headers.filter(h=>a.includes(h)).length>1))throw Error('Use the new seven-column template. Name, WN Number and Password are required. Remove role columns and duplicate headings.');
  const reserved=new Set(S.users.flatMap(u=>[u.username,u.empId].filter(Boolean).map(v=>v.toLowerCase()))),counts=new Map();
  const items=lines.slice(1).map((r,i)=>{
   const [wn,name,user,team,division,plan]=pos.map(j=>String(r[j]??'').trim()),username=(user||wn).toLowerCase(),keys=[...new Set([username,wn.toLowerCase()])];
   for(const key of keys)counts.set(key,(counts.get(key)||0)+1);
+  const password=r[pos[6]]??'';
   let reason='';
   if(!name||name.length>120)reason='Check name';
   else if(!/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/.test(wn)||/^(constructor|prototype)$/i.test(wn))reason='Invalid WN';
   else if(!/^[a-z0-9][a-z0-9._+-]{0,127}$/.test(username))reason='Invalid username';
   else if(keys.some(x=>reserved.has(x)))reason='Already in use';
   else if(r.some((x,j)=>!headers[j]&&String(x??'').trim()))reason='Extra columns';
-  return {wn:wn.toUpperCase(),name,username,team,division,plan,reason,keys};
+  else if(typeof password!=='string')reason='Use text for Password';
+  else if(!password)reason='Missing password';
+  else if(password!==password.trim()||/[\r\n\x00]/.test(password))reason='Check password spacing';
+  else if([...password].length<15||new TextEncoder().encode(password).length>72)reason='Check password length';
+  return {wn:wn.toUpperCase(),name,username,team,division,plan,reason,keys,password};
+
  });
  for(const r of items)if(!r.reason&&r.keys.some(x=>counts.get(x)>1))r.reason='Duplicate in file';
  const ready=items.filter(x=>!x.reason),version=revision;
  openModal(`<h3>Review new users</h3><p>${esc(file)} · ${ready.length} ready · ${items.length-ready.length} skipped</p>
- <div class="tblwrap" style="max-height:42vh"><table class="tbl"><thead><tr><th>Status</th>${staffHeader.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${items.map(r=>'<tr>'+[r.reason||'Ready',r.wn,r.name,r.username,r.team,r.division,r.plan].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
+ <div class="tblwrap" style="max-height:42vh"><table class="tbl"><thead><tr><th>Status</th>${staffHeader.slice(0,-1).map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${items.map(r=>'<tr>'+[r.reason||'Ready',r.wn,r.name,r.username,r.team,r.division,r.plan].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
  <p>Check every WN. It grants access to that consultant’s figures. Only ready rows will be created. Accounts save one at a time. Keep this window open.</p>
  <div role="status" id="staff-progress"></div><div class="modal-foot">${wcButton('modal-close','Cancel')}<button class="btn btn-primary" id="staff-go" ${ready.length?'':'disabled'}>Create ${ready.length} users</button></div>`,true);
  $('#staff-go').onclick=async()=>{
@@ -2325,11 +2334,10 @@ function staffReview(raw,file){
    expected=res.version;return res.state.users;
   };
   try{
-   for(const {name,username,wn,team,division,plan} of ready){
+   for(const {name,username,wn,team,division,plan,password} of ready){
     status.textContent='Creating '+(results.length+1)+' of '+ready.length+' · '+wn;
-    const password=Array.from(crypto.getRandomValues(new Uint8Array(22)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%*-'[x%64]).join('');
     await call({action:'create',role:'sales',name,username,wn,password});
-    const saved={name,username,wn,password,info:'Created'};results.push(saved);
+    const saved={name,username,wn,info:'Created'};results.push(saved);
     const edit=!!(team||division||plan);
     if(edit)saved.info='Created · check profile';
     if(edit||results.length<ready.length){
@@ -2345,12 +2353,10 @@ function staffReview(raw,file){
   if(!access||failed)return;
   openModal(`<h3>${results.length} of ${ready.length} accounts confirmed</h3>
    ${error?'<p class="err">'+esc(error)+' Import stopped. Refresh and verify the directory before retrying. Existing accounts will be skipped.</p>':''}
-   <p>Copy each password privately before closing. Passwords cannot be displayed again. Use Reset password if necessary. These passwords remain valid until reset.</p>
-   <div class="tblwrap"><table class="tbl"><thead><tr><th>WN</th><th>Name</th><th>Username</th><th>Status</th><th>Password</th></tr></thead><tbody>${results.map((x,i)=>'<tr>'+[x.wn,x.name,x.username,x.info].map(v=>'<td>'+esc(v)+'</td>').join('')+'<td><button class="btn btn-sm" data-showpw="'+i+'">Show</button> <button class="btn btn-sm" data-copypw="'+i+'">Copy</button></td></tr>').join('')}</tbody></table></div>
+   <p>Accounts use the passwords you entered. Existing passwords were left unchanged. Keep the workbook private.</p>
+   <div class="tblwrap"><table class="tbl"><thead><tr><th>WN</th><th>Name</th><th>Username</th><th>Status</th></tr></thead><tbody>${results.map((x,i)=>'<tr>'+[x.wn,x.name,x.username,x.info].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
    <div class="modal-foot"><button class="btn btn-primary" id="staff-finish">Done and refresh</button></div>`,true);
-  document.querySelectorAll('[data-showpw]').forEach(b=>b.onclick=()=>{b.textContent=b.textContent==='Show'?results[b.dataset.showpw].password:'Show'});
-  document.querySelectorAll('[data-copypw]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(results[b.dataset.copypw].password);b.textContent='Copied'}catch{b.textContent='Use Show'}});
-  $('#staff-finish').onclick=()=>{if(results.length&&!confirm('Have you collected the passwords? Closing clears them from this screen.'))return;results.length=0;$('#staff-finish').remove();closeModal();refreshTables(true)};
+  $('#staff-finish').onclick=()=>{results.length=0;$('#staff-finish').remove();closeModal();refreshTables(true)};
  };
 }
 
