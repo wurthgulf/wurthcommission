@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Pilot</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-/kpHdz3S+vF4RstW6ACo40xF1qmqOghRIrkxtm2JH5s='; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://nkneaeprbuycolywvbvp.supabase.co; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-fz+zbDiyXHXzb06Fmq6D7wcXOce3rLw6UXj3CZwLBvs='; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://nkneaeprbuycolywvbvp.supabase.co; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <meta name="project-url" content="https://nkneaeprbuycolywvbvp.supabase.co">
 <meta name="publishable-key" content="sb_publishable_ldYiIDEckgvHP_YSS2EBHw_ULf8FU0P">
 <style>
@@ -63,7 +63,37 @@ button,input,select,textarea{font:inherit;color:inherit}
  #roster .tbl td:nth-child(2):before{content:'WN '}
  #roster .tbl td:last-child{margin-top:5px}
 }
-</style><style>#db-card .row{flex-wrap:wrap;gap:10px}#db-card label:not(.btn){font-size:13px;display:grid;gap:6px}#db-list th{position:sticky;top:0;background:var(--surface);z-index:2}#db-list td:first-child{position:sticky;left:0;background:var(--surface)}#db-form .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:12px}#db-form .field{display:grid;gap:5px}#db-card [hidden]{display:none!important}</style><style>#login-activity .tbl td{vertical-align:middle;line-height:1.6}#login-activity .tbl td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:130px}#login-activity [data-act=endSessions]{color:#b50010}#presence-counts{padding:14px;background:rgba(125,132,141,.09);border-radius:9px;flex-wrap:wrap}#login-activity{min-width:0}</style><style>#history-panel{min-width:0}#history-panel td{line-height:1.55;vertical-align:middle}#history-panel label{font-size:13px}#history-panel .input{margin-top:5px}#history-panel small{color:var(--muted)}#history-panel .tblwrap{max-height:62vh}#history-panel th{position:sticky;top:0;background:var(--surface)}</style></head>
+</style><style>#db-card .row{flex-wrap:wrap;gap:10px}#db-card label:not(.btn){font-size:13px;display:grid;gap:6px}#db-list th{position:sticky;top:0;background:var(--surface);z-index:2}#db-list td:first-child{position:sticky;left:0;background:var(--surface)}#db-form .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:12px}#db-form .field{display:grid;gap:5px}#db-card [hidden]{display:none!important}</style><style>#login-activity .tbl td{vertical-align:middle;line-height:1.6}#login-activity .tbl td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:130px}#login-activity [data-act=endSessions]{color:#b50010}#presence-counts{padding:14px;background:rgba(125,132,141,.09);border-radius:9px;flex-wrap:wrap}#login-activity{min-width:0}</style><style>#history-panel{min-width:0}#history-panel td{line-height:1.55;vertical-align:middle}#history-panel label{font-size:13px}#history-panel .input{margin-top:5px}#history-panel small{color:var(--muted)}#history-panel .tblwrap{max-height:62vh}#history-panel th{position:sticky;top:0;background:var(--surface)}</style><style>#shell #nav.grouped [hidden]{display:none!important}
+#shell #nav.grouped{gap:0}
+#shell #nav.grouped button{box-sizing:border-box;display:flex;align-items:center;width:100%;gap:10px;line-height:1.35}
+#shell #nav.grouped #admin-menu{display:none}
+#shell #nav.grouped .group-name{color:#e2e5ea;padding:12px 9px;font-size:14px;font-weight:600}
+#shell #nav.grouped .group-name svg:last-child{margin-left:auto;width:14px;height:14px;color:#acb3bd}
+#shell #nav.grouped .group-name[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+#shell .group-name[aria-expanded=true],#shell #nav .nav-here .group-name{color:white}
+#shell #nav .nav-here .group-name svg:first-child{color:#ff6064}
+#shell #nav .nav-group{border-bottom:1px solid #ffffff14;padding:3px 0}
+#shell #nav .nav-links{display:grid;gap:2px;margin-bottom:6px}
+#shell #nav .nav-links button{padding:9px 4px 9px 25px;font-size:13.5px;color:#c9cdd3;white-space:normal}
+#shell #nav .nav-links button:is([aria-current],:hover){color:white}
+#shell #nav .nav-links button[aria-current]{font-weight:650;background:#393c42;box-shadow:inset 3px 0 0 #ed2635}
+#nav .nav-search{display:flex;align-items:center;gap:8px;background:#ffffff0b;border:1px solid #ffffff26;padding:8px 10px;border-radius:7px;color:#c6cbd3;margin-bottom:10px}
+#nav .nav-search:focus-within{outline:2px solid white}
+#nav .nav-search input{border:none;background:transparent;color:white;font:inherit;font-size:14px;padding:0;width:100%;min-width:0;outline:none;box-shadow:none;color-scheme:dark}
+#nav .nav-search input::placeholder{color:#bfc4ce}
+#nav-empty{color:#ced1d8;font-size:14px;padding:6px}
+@media(max-width:860px){
+ #shell #nav.grouped{flex-direction:column-reverse;background:#202328;overflow:visible;padding:6px 12px calc(6px + env(safe-area-inset-bottom));z-index:42}
+ #shell #nav.grouped #admin-menu{display:flex;font-weight:600;color:white;padding:12px 8px}
+ #admin-menu span{margin-left:auto;color:#cdd1d8;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+ #admin-menu[aria-expanded=false]+#admin-groups{display:none}
+ #admin-groups{max-height:70vh;max-height:70dvh;overflow-y:auto;overscroll-behavior:contain;padding:6px 0}
+ #nav .nav-search input{font-size:16px}
+ #shell #nav .nav-links button{font-size:15px;padding:12px 28px}
+ #shell #nav.grouped .group-name{font-size:15px;padding:13px 10px}
+ #shell #nav.grouped:has(#admin-menu[aria-expanded=true]){box-shadow:0 -12px 36px #0003}
+}
+</style></head>
 <body>
 <div id="app">
 
@@ -1297,7 +1327,7 @@ const endpoint=document.querySelector('meta[name=project-url]').content;
 const apiKey=document.querySelector('meta[name=publishable-key]').content;
 let baseline={},expiresAt=0;
 async function requestSB(path,obj){
- if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(endpoint)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(apiKey))throw Error('Open Login_History_Setup.html to connect your project first.');
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(endpoint)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(apiKey))throw Error('Open Admin_Menu_Setup.html to connect your project first.');
  let response;
  try{
  const headers={apikey:apiKey,'Content-Type':'application/json'};
@@ -1723,6 +1753,52 @@ function detect(rows, spec) {
 }
 
 /* ---------- 5. Views ---------- */
+const adminSections=[
+ ['Overview','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',['executive','team','costs','board']],
+ ['Sales operations','M3 20h18 M5 16v-4 M12 16V8 M19 16V4 M4 8l6-5 4 1',['targetsDB','figuresDB','uploads','campaigns','calendar']],
+ ['Commission','M5 2h14v20H5z M8 6h8v3H8z M9 13h.1 M15 13h.1 M9 17h.1 M15 17h.1',['plansDB','plan','sim','calc']],
+ ['Users & access','M15 21v-2a6 6 0 00-12 0v2 M13 7a4 4 0 11-8 0 4 4 0 018 0 M17 4a4 4 0 010 7 M21 21v-2a6 6 0 00-4-5',['users','activity','logbook']],
+ ['Settings','M3 6h8 M15 6h6 M3 18h4 M11 18h10 M3 12h12 M19 12h2 M11 4v4 M15 10v4 M7 16v4',['layout','setup','account']]
+];
+function adminNav(){
+ const svg=d=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+ const active=sess.view==='dash'?'team':sess.view;
+ return `<button id="admin-menu" type="button" aria-expanded="false" aria-controls="admin-groups">${svg('M3 6h18 M3 12h18 M3 18h18')} Menu <span>${esc(VIEWS[active].label)}</span></button>
+ <div id="admin-groups"><label class="nav-search">${svg('M17 10a7 7 0 11-14 0 7 7 0 0114 0 M15 15l6 6')}<input id="nav-find" aria-label="Find a page" type="search" placeholder="Find a page" autocomplete="off"></label>
+ ${adminSections.map(([title,path,ids],i)=>{
+ const current=ids.includes(active);
+ return `<div class="nav-group ${current?'nav-here':''}"><button class="group-name" type="button" aria-controls="group-${i}" aria-expanded="${current}">${svg(path)}<span>${esc(title)}</span>${svg('M6 9l6 6 6-6')}</button>
+ <div class="nav-links" id="group-${i}" ${current?'':'hidden'}>${ids.filter(allowed).map(v=>`<button type="button" data-act="nav" data-view="${v}" ${v===active?'aria-current="page"':''}>${esc(VIEWS[v].label)}</button>`).join('')}</div></div>`}).join('')}
+ <p id="nav-empty" hidden>No matching pages</p></div>`;
+}
+function bindAdminNav(nav){
+ const menu=$('#admin-menu'),input=$('#nav-find'),groups=[...nav.querySelectorAll('.nav-group')];
+ const expand=(group,yes)=>{group.querySelector('.group-name').setAttribute('aria-expanded',String(yes));group.querySelector('.nav-links').hidden=!yes};
+ function search(){
+  const term=input.value.trim().toLowerCase();
+  for(const group of groups){
+   const all=group.querySelector('.group-name').textContent.toLowerCase().includes(term);
+   const links=[...group.querySelectorAll('[data-view]')];
+   for(const b of links)b.hidden=!all&&!b.textContent.toLowerCase().includes(term);
+   group.hidden=links.every(b=>b.hidden);
+   expand(group,term?!group.hidden:group.classList.contains('nav-here'));
+  }
+  $('#nav-empty').hidden=groups.some(g=>!g.hidden);
+ }
+ input.oninput=search;
+ input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();nav.querySelector('.nav-links:not([hidden]) [data-view]:not([hidden])')?.click()}};
+ menu.onclick=()=>{const on=menu.getAttribute('aria-expanded')!=='true';menu.setAttribute('aria-expanded',String(on));if(!on){input.value='';search()}};
+ for(const g of groups)g.querySelector('.group-name').onclick=()=>{
+  const open=g.querySelector('.nav-links').hidden;
+  for(const x of groups)expand(x,x===g&&open);
+ };
+ nav.onkeydown=e=>{if(e.key==='Escape'){if(input.value){input.value='';search();input.focus()}else if(menu.getAttribute('aria-expanded')==='true'){menu.click();menu.focus()}}};
+}
+document.addEventListener('pointerdown',e=>{
+ const menu=$('#admin-menu');
+ if(menu?.getAttribute('aria-expanded')==='true'&&!e.target.closest('#nav'))menu.click();
+});
+
 const VIEWS = {
   executive:{label:'Executive overview',roles:['admin']},costs:{label:'Commission costs',roles:['admin']},
   campaigns:{label:'Sales campaigns',roles:['admin']},calendar:{label:'Calendar & staff',roles:['admin']},
@@ -1774,7 +1850,10 @@ function render() {
   $('#side-sub').textContent = ROLE_LABEL[u.role];
   $('#who-name').textContent = u.name; $('#who-role').textContent = u.empId ? u.empId + (u.team ? ' · ' + u.team : '') : u.username;
 
-  $('#nav').innerHTML = Object.keys(VIEWS).filter(v => allowed(v) && (v !== 'dash' || u.role === 'sales') && !(u.role==='sales'&&v==='board')).map(v => `<button type="button" data-act="nav" data-view="${v}"${sess.view === v ? ' aria-current="page"' : ''}>${u.role==='sales'?icon4(v):''}${esc(v==='calc'&&u.role==='sales'?'Simulator':VIEWS[v].label)}</button>`).join('');
+  const navEl=$('#nav');
+  navEl.classList.toggle('grouped',u.role==='admin');
+  if(u.role==='admin'){navEl.innerHTML=adminNav();bindAdminNav(navEl)}
+  else navEl.innerHTML = Object.keys(VIEWS).filter(v => allowed(v) && (v !== 'dash' || u.role === 'sales') && !(u.role==='sales'&&v==='board')).map(v => `<button type="button" data-act="nav" data-view="${v}"${sess.view === v ? ' aria-current="page"' : ''}>${u.role==='sales'?icon4(v):''}${esc(v==='calc'&&u.role==='sales'?'Simulator':VIEWS[v].label)}</button>`).join('');
   const fn = {layout:studioConfig,executive:exec3,costs:costs3,campaigns:()=>campaignView3(false),calendar:schedule3,performance:()=>myPage3('performance'),earn:()=>myPage3('earn'),tasks:()=>myPage3('tasks'),challenges:()=>myPage3('challenges'), dash: viewDash, team: viewTeam, plansDB:viewRecords,targetsDB:viewRecords,figuresDB:viewRecords,uploads: viewUploads, users: viewUsers, activity:loginActivity,logbook:historyView, sim: viewSim, calc: viewCalc, plan: viewPlan, board: viewBoard, setup: viewSetup, account: viewAccount }[sess.view];
   const html = fn(); /* the view first: it records new alerts, which the top bar then counts */
   $('#top').innerHTML = topHTML();
