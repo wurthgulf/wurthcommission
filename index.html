@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Pilot</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-BhLcHzgpbF45MGJn1kBtWu3IJBJgKEhs7hQXRDsjw3w='; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://nkneaeprbuycolywvbvp.supabase.co; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-h/4wvUGi7mqEUBZGDlGHOOOJ2A1Ygmm76f1xflcZn6M='; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://nkneaeprbuycolywvbvp.supabase.co; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <meta name="project-url" content="https://nkneaeprbuycolywvbvp.supabase.co">
 <meta name="publishable-key" content="sb_publishable_ldYiIDEckgvHP_YSS2EBHw_ULf8FU0P">
 <style>
@@ -1295,7 +1295,7 @@ const endpoint=document.querySelector('meta[name=project-url]').content;
 const apiKey=document.querySelector('meta[name=publishable-key]').content;
 let baseline={},expiresAt=0;
 async function requestSB(path,obj){
- if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(endpoint)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(apiKey))throw Error('Open Admin_6_Character_Setup.html to connect your project first.');
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(endpoint)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(apiKey))throw Error('Open Consultant_Password_Setup.html to connect your project first.');
  let response;
  try{
  const headers={apikey:apiKey,'Content-Type':'application/json'};
@@ -1390,10 +1390,10 @@ async function api(action,extra={}){
  return r;
 }
 
-function stopPilot(msg){
+function stopPilot(msg,success=false){
  failed=true;access='';S=blank();sess={};document.body.replaceChildren();
  const box=document.createElement('div');box.style.cssText='margin:12vh auto;padding:32px;max-width:480px;background:white';
- box.textContent=msg+' Check the last change after signing in again. ';
+ box.textContent=msg+(success?' ':' Check the last change after signing in again. ');
  const b=document.createElement('button');b.className='btn';b.textContent='Sign in again';b.onclick=()=>location.reload();box.append(b);document.body.append(box);
 }
 function save(){
@@ -1456,7 +1456,7 @@ async function signIn(){
  sess={uid:r.uid,view:null,ym:null,viewAs:null};
  access=r.token;revision=r.version;info.textContent='';render();
  setTimeout(()=>stopPilot('Session expired.'),Math.max(0,expiresAt-Date.now()));
- setInterval(async()=>{if(access&&!writing)try{await api('ping')}catch(e){stopPilot(e.message)}},120000);
+ setInterval(async()=>{if(access&&!writing&&!ownChanging)try{await api('ping')}catch(e){stopPilot(e.message)}},120000);
  }catch(e){if(access)stopPilot(e.message);else info.textContent=e.message}
  finally{button.disabled=user.disabled=password.disabled=false}
 }
@@ -2434,7 +2434,46 @@ function viewSetup() {
     </div>${tipsCard()}${auditCard()}`;
 }
 
-function viewAccount(){return '<section class="card"><h3>'+esc(me().name)+'</h3><p>'+esc(me().username)+' · '+esc(me().role)+'</p><p>Choose Refresh to load new reports.</p><button class="btn" data-act="logout">Sign out</button></section>'}
+function viewAccount(){
+ const u=me();
+ return `<section class="card"><div class="card-head"><h3>${esc(u.name)}</h3><button class="btn btn-sm" data-act="logout">Sign out</button></div>
+ <p class="muted">${esc(u.username)}${u.empId?' · WN '+esc(u.empId):' · Administrator'}</p></section>
+ ${u.role!=='sales'||studioPreview?'':`<section class="card" style="margin-top:16px"><h3>Change password</h3>
+ <form id="own-password" style="display:grid;gap:15px;max-width:440px;margin-top:14px">
+ <input type="text" name="username" autocomplete="username" hidden readonly value="${esc(u.username)}">
+ <label class="field">Current password<input class="input" name="current" type="password" autocomplete="current-password" required></label>
+ <label class="field">New password<input class="input" name="nextpw" type="password" autocomplete="new-password" required></label>
+ <small class="muted">Use at least 6 characters and at most 72 UTF-8 bytes. Avoid spaces at either end.</small>
+ <label class="field">Confirm new password<input class="input" name="repeat" type="password" autocomplete="new-password" required></label>
+ <p class="muted" style="margin:0">Changing your password signs you out on all devices. Sign in again with your username or WN and the new password.</p>
+ <div role="alert" id="own-error" style="color:#b40014" hidden></div>
+ <button type="submit" class="btn btn-primary">Change password</button>
+ </form></section>`}`;
+}
+let ownChanging=false;
+document.addEventListener('submit',async e=>{
+ const form=e.target;if(form.id!=='own-password')return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(ownChanging||studioPreview||me()?.role!=='sales'||!access)return;
+ const {current,nextpw,repeat}=form.elements,pw=nextpw.value;
+ const fail=msg=>{const err=form.querySelector('#own-error');err.textContent=msg;err.hidden=false};
+ if(writing||dirty||refreshInFlight)return fail('Wait for your changes to finish saving.');
+ if(pw!==repeat.value)return fail('New passwords do not match.');
+ if([...pw].length<6||new TextEncoder().encode(pw).length>72||pw.trim()!==pw)return fail('Use at least 6 characters and at most 72 UTF-8 bytes, without spaces at either end.');
+ if(pw===current.value)return fail('Choose a password different from your current one.');
+ const shell=$('#shell'),button=form.querySelector('button');
+ ownChanging=true;shell.inert=true;button.textContent='Saving…';form.querySelector('#own-error').hidden=true;
+ try{
+  const r=await requestSB('/rest/v1/rpc/commission_api',{op:'change_password',session_key:access,payload:{current_password:current.value,new_password:pw}});
+  if(!r?.ok){current.value='';return fail(r?.error||'Password change not confirmed. Please sign in again.')}
+  form.reset();stopPilot('Password changed. All sessions have ended. Sign in with your new password.',true);
+ }catch(err){
+  form.reset();
+  if(/session expired|account changed/i.test(err.message))return stopPilot(err.message);
+  fail(/unsupported action/i.test(err.message)?'Ask your administrator to install the password change update.':'Password change not confirmed. Check your connection and try signing in again.');
+ }finally{ownChanging=false;shell.inert=false;button.textContent='Change password'}
+},true);
+
 
 /* A self-contained statement page for one consultant and month. */
 function statementHTML(ym, id) {
@@ -5322,18 +5361,18 @@ const studioNew=['message','pace','buyers','debts','calls','mix','atgoal','recor
 function studioDefaults(mode='standard'){
  const hidden=mode==='simple'?['estimate','select','campaign','alert','level','change','journey','recap','buyers','debts','calls','mix','atgoal','records','streaks','badges','message']:mode==='field'?['message','records','streaks','badges','recap','mix','atgoal']:mode==='reward'?['message','debts','calls','buyers']:studioNew;
  const order=mode==='field'?['pace','follow','summary','offers']:mode==='reward'?['summary','offers','wins','mix']:[];
- return {flags:Object.fromEntries(Object.keys(studioFlags).map(k=>[k,!hidden.includes(k)])),order:[...new Set([...order,...studioKeys])],note:''};
+ return {flags:Object.fromEntries(Object.keys(studioFlags).map(k=>[k,k==='account'||!hidden.includes(k)])),order:[...new Set([...order,...studioKeys])],note:''};
 }
 function cleanLayout(x){
  const v=studioDefaults();
  if(!x)return v;
  for(const k of Object.keys(studioFlags))if(typeof x.flags?.[k]==='boolean')v.flags[k]=x.flags[k];
  if(Array.isArray(x.order))v.order=[...new Set([...x.order.filter(k=>studioKeys.includes(k)),...studioKeys])];
- v.note=String(x.note||'').slice(0,180);return v;
+ v.flags.account=true;v.note=String(x.note||'').slice(0,180);return v;
 }
 let studioDraft=null,studioPreview=false,studioPerson='',studioPhone=false;
 const layoutNow=()=>studioPreview?studioDraft:cleanLayout(S?.settings?.consultantLayout||shippedLayout);
-const showTile=k=>layoutNow().flags[k]!==false;
+const showTile=k=>k==='account'||layoutNow().flags[k]!==false;
 const onConsultantHome=()=>studioPreview||sess.view==='dash'&&!sess.full3&&!sess.focus;
 function studioConfig(){
  if(!admin3())return '';
@@ -5352,7 +5391,7 @@ function studioConfig(){
 <p>Consultants receive the saved layout at their next sign-in.</p></div></div></div>`;
 }
 function studioSwitches(fields){
- return Object.entries(fields).map(([k,l])=>`<label class="stToggle"><span>${l}</span><input type="checkbox" role="switch" data-switch="${k}" ${studioDraft.flags[k]?'checked':''}></label>`).join('');
+ return Object.entries(fields).map(([k,l])=>`<label class="stToggle"><span>${l}</span><input type="checkbox" role="switch" data-switch="${k}" ${k==='account'?'disabled checked':''} ${studioDraft.flags[k]?'checked':''}></label>`).join('');
 }
 function sectionChoices(){
  return studioDraft.order.map((key,i)=>{
