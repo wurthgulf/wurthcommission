@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Pilot</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-decGpmbh6Gx87iowvTqQ99D5+wEunH6VYAaHL9ySNfA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://nkneaeprbuycolywvbvp.supabase.co; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-pDwh6/jQU9WRDZNoDKH3Oct6qqQZWYbZ5uAtY0iE2Ao='; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://nkneaeprbuycolywvbvp.supabase.co; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <meta name="project-url" content="https://nkneaeprbuycolywvbvp.supabase.co">
 <meta name="publishable-key" content="sb_publishable_ldYiIDEckgvHP_YSS2EBHw_ULf8FU0P">
 <style>
@@ -47,7 +47,23 @@ button,input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-</head>
+<style>
+#roster{container-type:inline-size}
+#roster .tbl td{white-space:normal;overflow-wrap:anywhere}
+#roster .tbl td:last-child{width:43%}
+#roster [hidden],#directory-form [hidden]{display:none!important}
+#roster [data-command=deactivate]{color:#bd1515}
+#roster [data-command=activate]{color:#127044}
+@container (max-width:860px){
+ #roster table,#roster tbody{display:block;width:100%}
+ #roster thead{display:none}
+ #roster .tbl tr{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;border-top:1px solid var(--line);padding:14px 0}
+ #roster .tbl td{border:0;padding:0;text-align:left}
+ #roster .tbl td:first-child,#roster .tbl td:last-child{width:100%}
+ #roster .tbl td:nth-child(2):before{content:'WN '}
+ #roster .tbl td:last-child{margin-top:5px}
+}
+</style></head>
 <body>
 <div id="app">
 
@@ -1279,7 +1295,7 @@ const endpoint=document.querySelector('meta[name=project-url]').content;
 const apiKey=document.querySelector('meta[name=publishable-key]').content;
 let baseline={},expiresAt=0;
 async function requestSB(path,obj){
- if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(endpoint)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(apiKey))throw Error('Open WN_Guide.html to connect your project first.');
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(endpoint)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(apiKey))throw Error('Open Users_Setup.html to connect your project first.');
  let response;
  try{
  const headers={apikey:apiKey,'Content-Type':'application/json'};
@@ -1405,13 +1421,14 @@ window.addEventListener('beforeunload',e=>{if(!failed&&(dirty||writing)){e.preve
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 let refreshInFlight=false;
 function tableCard(){
+ if(sess.view==="users")return "";
  if(me()?.role!=='admin')return '';
- return '<section class="card" style="margin-bottom:16px"><h3>Supabase · Table Editor</h3><p class="small muted" style="margin:8px 0 14px">Edit users, commission_matrix, monthly_targets and daily_figures in Supabase. Click Refresh here after saving. Use WN_Guide.html to set passwords.</p><a class="btn btn-sm" rel="noopener noreferrer" target="_blank" href="https://supabase.com/dashboard/project/'+new URL(endpoint).hostname.split('.')[0]+'/editor">Open Table Editor ↗</a></section>';
+ return '<section class="card" style="margin-bottom:16px"><h3>Supabase · Table Editor</h3><p class="small muted" style="margin:8px 0 14px">Edit users, commission_matrix, monthly_targets and daily_figures in Supabase. Click Refresh here after saving. Open Users to manage accounts.</p><a class="btn btn-sm" rel="noopener noreferrer" target="_blank" href="https://supabase.com/dashboard/project/'+new URL(endpoint).hostname.split('.')[0]+'/editor">Open Table Editor ↗</a></section>';
 }
-async function refreshTables(){
+async function refreshTables(saved=false){
  if(!access||refreshInFlight)return;
  if(writing||dirty)return toast('Wait for Supabase to finish saving.');
- if(!confirm('Reload saved data from Supabase? Unsaved form entries and simulations will be discarded.'))return;
+ if(!saved&&!confirm('Reload saved data from Supabase? Unsaved form entries and simulations will be discarded.'))return;
  refreshInFlight=true;
  const shell=$('#shell');shell.inert=true;progress('Reading Supabase…');
  try{
@@ -1423,10 +1440,10 @@ async function refreshTables(){
   revision=r.version;pilotPlan=r.plan;
   rangeCache={};teamCache=null;rankCache=null;simM=null;calcIn=null;studioDraft=null;stockPreview=null;batch=null;
   sess={uid:sess.uid,view:sess.view,ym:sess.ym,viewAs:null};
-  progress('');render();toast('Refreshed from Supabase.');
+  progress('');render();toast(saved?'User account saved.':'Refreshed from Supabase.');
  }catch(e){
   if(/session expired|account changed/i.test(e.message))stopPilot(e.message);
-  else {progress('');errorBox('Refresh failed',e.message+' The previous view is still open.')}
+  else {progress('');errorBox(saved?'User saved. Refresh failed.':'Refresh failed',e.message+' The previous view is still open.')}
  }finally{shell.inert=false;refreshInFlight=false}
 }
 
@@ -2059,7 +2076,7 @@ function viewTeam() {
       <div class="row"><button class="btn btn-sm" type="button" data-act="payroll">Download payroll CSV</button>${closed ? '<button class="btn btn-sm" type="button" data-act="reopen-month">Reopen month</button>' : '<button class="btn btn-primary btn-sm" type="button" data-act="close-month">Close month</button>'}</div></section>` : ''}
     <div class="grid g2" style="margin-bottom:16px">${costCard(rows, admin)}${chartCard('Team sales this month', ym, rows.map(r => r.id), tgt, wd, false)}</div>
     ${coachCard(rows, ym)}${teamExtras(rows, ym, admin)}${distCard(rows)}
-    ${notes.length && admin ? `<section class="card" style="margin-bottom:16px"><div class="card-head"><h3>Data checks</h3></div><ul class="notes">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>${noU ? `<div style="margin-top:12px">Add missing WN numbers in the users table in Supabase.</div>` : ''}</section>` : ''}
+    ${notes.length && admin ? `<section class="card" style="margin-bottom:16px"><div class="card-head"><h3>Data checks</h3></div><ul class="notes">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>${noU ? `<div style="margin-top:12px">Assign missing WN numbers in Users.</div>` : ''}</section>` : ''}
     <section class="card"><div class="card-head"><h3>Consultants</h3><div class="row">
         ${teams.length > 1 ? `<label class="lbl" for="team-filter">Team</label><select class="input" id="team-filter" data-on="team-filter"><option value="">All teams</option>${teams.map(t => `<option${t === T.filter ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select><label class="check"><input type="checkbox" id="team-group" data-on="team-group" ${T.group ? 'checked' : ''}> Group by team</label>` : ''}
         <button class="btn btn-sm" type="button" data-act="copy-team">Copy team summary</button><button class="btn btn-sm" type="button" data-act="export-team">Download as CSV</button></div></div>
@@ -2127,7 +2144,7 @@ function viewUploads() {
     ${card('matrix', '1. Commission matrix (yearly)', 'The bonus tables and rates for one year. Leave "Applies to" empty for the standard plan, or name a group (for example New joiners) to give the users in that plan group their own plan.', `<label class="lbl" for="up-year">Plan year</label><input class="input" id="up-year" type="number" min="2020" max="2100" value="${now.getFullYear()}" style="width:100px"><label class="lbl" for="up-group">Applies to</label><input class="input" id="up-group" placeholder="everyone" list="up-groups" style="width:170px"><datalist id="up-groups">${[...new Set([...planGroups(now.getFullYear()), ...S.users.map(u => u.plan).filter(Boolean)])].map(x => `<option value="${esc(x)}">`).join('')}</datalist>`)}
     ${card('targets', '2. Monthly targets', 'One row per consultant with the month\u2019s sales and collection targets, and optional MBC, CB and lines-per-day targets. Updates merge by WN number. Blank fields keep existing values. Enter 0 to clear an amount. Where the daily file gives STF% and Collection TF%, those are used as they are.', `<label class="lbl" for="up-month">Target month</label><input class="input" id="up-month" type="month" value="${dkey(now).slice(0, 7)}">`)}
     ${card('daily', '3. Daily figures (month to date)', 'Running totals from day 1 up to the date below, in your template: WN Number, Name, STF%, Turnover, Collection TF%, Collected Amount, CB, MBC, Avg. Lines per Day. Upload the file each morning for the day before; each upload is kept so the trend builds up. A date in the file name (Daily_2026-12-17.xlsx) is used automatically, and several dated files can be chosen at once.', `<label class="lbl" for="up-date">Figures up to and including</label><input class="input" id="up-date" type="date" value="${dkey(yst)}">`)}
-<section class="card"><h3>4. Users</h3>Use WN_Guide.html and the Supabase users table to manage sign-ins. Choose Refresh after roster changes.</section>
+<section class="card"><h3>4. Users</h3>Open Users to manage sign-ins, WN numbers and passwords.</section>
     ${card('customers', '5. Customer list (for the call list)', 'One row per customer: WN Number of the consultant, Customer Number, Customer Name, Turnover this month and, if you have it, Turnover last month. Each consultant then sees who is just under the spend that makes a customer count, and who bought last month but not yet this month. Only those customers are stored, and a new upload replaces the month.', `<label class="lbl" for="up-cmonth">Month</label><input class="input" id="up-cmonth" type="month" value="${dkey(yst).slice(0, 7)}">`)}
     ${card('recovery','6. Outstanding payments','Upload one balance per WN and customer. This replaces the selected month’s follow-up list. Recorded commission is unaffected.',`<label class="lbl" for="up-recovery">Balance month</label><input class="input" type="month" id="up-recovery" value="${dkey(now).slice(0,7)}">`)}
     </div>
@@ -2138,7 +2155,63 @@ function viewUploads() {
     </tbody></table></div></section>`;
 }
 
-function viewUsers(){return tableCard()+'<section class="card"><h3>Supabase directory</h3><p>Edit the users table in Supabase. Choose Refresh to see changes.</p><div class="tblwrap"><table class="tbl"><tr><th>Name</th><th>Username</th><th>Role</th><th>WN</th><th>Active</th></tr>'+S.users.map(u=>'<tr>'+[u.name,u.username,u.role,u.empId,u.active?'Yes':'No'].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</table></div></section>'}
+function viewUsers(){
+ if(me()?.role!=='admin')return '';
+ const btn=(a,label,id='')=>`<button type="button" class="btn btn-sm ${a==='create'?'btn-primary':''}" data-act="directory" data-command="${a}" data-id="${esc(id)}">${label}</button>`;
+ return `<section class="card"><div class="card-head"><h3>Manage users</h3>${btn('create','+ Add user')}</div>
+ <p class="muted">${S.users.filter(x=>x.active).length} active · ${S.users.filter(x=>!x.active).length} inactive &nbsp; · &nbsp; Consultants can sign in with their username or WN.</p>
+ <input class="input" type="search" id="find-account" aria-label="Search accounts" placeholder="Find a name, username or WN" style="max-width:390px;margin:8px 0 16px">
+ <div class="tblwrap" id="roster"><table class="tbl"><thead><tr><th>Account</th><th>WN</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody id="user-rows">${S.users.map(u=>`<tr><td><b>${esc(u.name)}</b>${u.id===sess.uid?' (you)':''}<br><span class="muted">${esc(u.username)}</span></td><td>${esc(u.empId||'—')}</td><td>${u.role==='admin'?'Administrator':'Consultant'}</td>
+ <td><b style="color:${u.active?'#13764c':'#a33730'}">${u.active?'Active':'Inactive'}</b></td>
+ <td><div style="display:flex;gap:6px;flex-wrap:wrap">${btn('edit','Edit profile',u.id)}${u.role==='sales'?btn('assign',u.empId?'Change WN':'Assign WN',u.id):''}${btn('reset','Reset password',u.id)}${u.id===sess.uid?'':btn(u.active?'deactivate':'activate',u.active?'Deactivate':'Activate',u.id)}</div></td></tr>`).join('')}</tbody></table></div><p hidden id="no-account">No matching users.</p></section>`;
+}
+document.addEventListener('input',e=>{
+ if(e.target.id!=='find-account')return;
+ const term=e.target.value.trim().toLowerCase();let count=0;
+ document.querySelectorAll('#user-rows tr').forEach((r,i)=>{const u=S.users[i];r.hidden=![u.name,u.username,u.empId].some(x=>String(x||'').toLowerCase().includes(term));if(!r.hidden)count++});
+ $('#no-account').hidden=count>0;
+});
+function directoryDialog(el){
+ if(me()?.role!=='admin'||writing||dirty||refreshInFlight)return toast('Wait for saving to finish.');
+ const {command:a,id}=el.dataset,u=S.users.find(x=>x.id===id),edit=a==='edit',create=a==='create',assign=a==='assign',pass=create||assign||a==='reset';
+ const title={edit:'Edit profile',create:'Add user',assign:u?.empId?'Change WN':'Assign WN',reset:'Reset password',activate:'Activate',deactivate:'Deactivate'}[a];
+ const field=(label,key,value='',type='text',required=true)=>`<label class="field" style="display:block;margin:12px 0">${label}<input class="input" name="${key}" type="${type}" autocomplete="${type==='password'?'new-password':'off'}" ${required?'required':''} value="${esc(value)}"></label>`;
+ openModal(`<form id="directory-form"><h3>${title}</h3>
+ ${create?`<label class="field">Role<select class="input" name="role"><option value="sales">Sales consultant</option><option value="admin">Administrator</option></select></label>${field('Full name','name')}${field('Username','username','','text',false)}`:`<p><b>${esc(u.name)}</b> · ${esc(u.username)}${u.empId?' · WN '+esc(u.empId):''}</p>`}
+ ${edit?field('Full name','name',u.name)+field('Username','username',u.username)+`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0 12px">${[['Team','team'],['Division','division'],['Plan group','plan'],['Joining date','joined'],['Leaving date','left']].map(([label,k])=>field(label,k,u[k]||'',['left','joined'].includes(k)?'date':'text',false)).join('')}</div><div id="rename-pw" hidden><p>Changing the username requires a new password and ends current sessions.</p>${field('New password','password','','password',false)+field('Confirm password','repeat','','password',false)}</div>`:''}
+ ${create||assign?field('WN number','wn',u?.empId):''}
+ <p class="muted" id="directory-tip">${edit?'Use Change WN for report access. A leaving date alone does not deactivate an account.':create?'Leave username blank for WN-only login. New accounts are active immediately.':assign?'Verify the WN against your reports. This changes access to commission records and ends existing sessions. A WN-only username will also change. Account status stays the same.':a==='reset'?'This ends all sessions for this user and keeps their account status unchanged.':a==='activate'?'Allow this user to sign in again?':'End all sessions and block sign-in? Their reports will be kept.'}</p>
+ ${pass?field('New password','password','','password')+field('Confirm password','repeat','','password')+'<p class="small muted">Use at least 15 characters and at most 72 UTF-8 bytes. Share the password privately.</p>':''}
+ <div role="alert" style="color:#ba0014" id="directory-error"></div><div class="modal-foot"><button type="button" class="btn" data-act="modal-close">Cancel</button><button type="submit" class="btn ${a==='deactivate'?'btn-danger':'btn-primary'}">${edit?'Save profile':title}</button></div></form>`);
+ const form=$('#directory-form'),items=form.elements,err=$('#directory-error'),version=revision;
+ if(edit)items.username.oninput=()=>{$('#rename-pw').hidden=items.username.value.trim().toLowerCase()===u.username};
+ if(create)items.role.onchange=()=>{
+  const admin=items.role.value==='admin';
+  items.wn.disabled=admin;items.wn.parentElement.style.display=admin?'none':'block';items.username.required=admin;
+  $('#directory-tip').textContent=admin?'Administrators can view all figures and manage all accounts. A username is required.':'Leave username blank for WN-only login. New accounts are active immediately.';
+ };
+ form.onsubmit=async e=>{
+  e.preventDefault();e.stopPropagation();
+  if(form.inert||dirty||writing||refreshInFlight)return;
+  const data=Object.fromEntries(new FormData(form));data.action=a;data.id=id||null;
+  const needsPassword=pass||(edit&&data.username.trim().toLowerCase()!==u.username);
+  if(!needsPassword)delete data.password;
+  if(needsPassword&&data.password!==data.repeat){err.textContent='Passwords must match.';return}
+  if(needsPassword&&([...data.password.trim()].length<15||new TextEncoder().encode(data.password).length>72)){err.textContent='Check the password length.';return}
+  if(create&&data.role==='admin'&&!confirm('Give this user full administrator access?'))return;
+  delete data.repeat;form.inert=true;err.textContent='Saving…';
+  try{
+   const r=await requestSB('/rest/v1/rpc/commission_api',{op:'account',expected:version,payload:data,session_key:access});
+   if(!r?.ok)throw Error('No confirmation received. Refresh before retrying.');
+   if(r.signout)return stopPilot('Password changed. Sign in with your new password.');
+   closeModal();await refreshTables(true);
+  }catch(e){
+   form.inert=false;
+   if(/session expired/i.test(e.message))stopPilot(e.message);
+   else err.textContent=/unsupported action|invalid user action/i.test(e.message)?'Run the one-time admin update in the setup guide.':e.message;
+  }
+ };
+}
 function viewSetup() {
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], st = S.settings;
   return `<div class="grid g2">
@@ -2469,7 +2542,7 @@ function changeClose(ym,next) {
   teamCache=null; render(); toast(ymLabel(ym)+(next?' is closed.':' is open.'));
 }
 const ACT = {
-  refreshTables,
+  refreshTables:()=>refreshTables(),directory:directoryDialog,
   'pw-toggle': el => { const i = $('#li-pass'), show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.textContent = show ? 'Hide' : 'Show'; el.setAttribute('aria-pressed', show); },
 logout: signOut,
   nav: el => { if(!allowed(el.dataset.view))return;document.body.classList.remove('present3');sess.full3=false; sess.view = el.dataset.view; sess.focus = null; if (!['dash', 'plan', 'calc'].includes(sess.view)) sess.viewAs = null; calcIn = null; render(); window.scrollTo(0, 0); },
