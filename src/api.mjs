@@ -1,0 +1,245 @@
+import { clean,masterKey,randomHex,digest,makeVerifier,verifyPassword,validPassword } from './security.mjs';
+const err=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
+const requireAdmin=u=>{if(u.role!=='admin')err('Administrator access required',403)};
+const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const parse=(x,fallback={})=>x?JSON.parse(x):fallback;
+const iso=t=>t==null?null:new Date(Number(t)).toISOString();
+const month=s=>typeof s==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(s);
+const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
+const dubaiToday=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(v=>[v.type,v.value]));return p.year+'-'+p.month+'-'+p.day};
+const employeeId=x=>typeof x==='string'&&/^SM-[0-9A-F]{24}$/.test(x);
+const username=x=>typeof x==='string'&&/^[a-z0-9][a-z0-9._+-]{0,127}$/.test(x)&&!['constructor','prototype','__proto__'].includes(x);
+const q=(db,sql,args=[])=>db.execute({sql,args});
+const rows=async(db,sql,args=[])=>Array.from((await q(db,sql,args)).rows,r=>({...r}));
+const first=async(...args)=>(await rows(...args))[0];
+function exactVersion(a,other){return Number(a.rev)+'/'+Number(other)}
+function publicUser(r){return {id:r.id,username:r.username,name:r.name,role:r.role,empId:r.wn||'',active:!!r.active,team:r.team,division:r.division,plan:r.plan_group,joined:r.joined,left:r.left_on}}
+function masterRow(r){return {id:r.id,name:r.name,unit:r.sales_unit,area:r.area_manager,divisionManager:r.division_manager}}
+const one=(o,k)=>o&&Object.hasOwn(o,k)?{[k]:o[k]}:{};
+const mine=(a,key,id,common=false)=>(Array.isArray(a)?a:[]).filter(x=>x?.[key]===id||(common&&!x?.[key]));
+function scopeApp(a,id){
+ const result={settings:{...a.settings,leaderboard:false,budget:0},queries:mine(a.queries,'emp',id),kudos:mine(a.kudos,'emp',id),events:mine(a.events,'id',id,true),assignments:mine(a.assignments,'id',id),closed:{},adjust:{},customers:{},recovery:{},campaigns:[]};
+ for(const [k,v] of Object.entries(a.adjust||{}))result.adjust[k]=mine(v,'emp',id);
+ for(const [k,v] of Object.entries(a.customers||{}))result.customers[k]={t:v.t,by:one(v.by,id)};
+ for(const [k,v] of Object.entries(a.recovery||{}))result.recovery[k]={date:v.date,rows:mine(v.rows,'id',id)};
+ for(const [k,v] of Object.entries(a.closed||{}))result.closed[k]={date:v.date,t:v.t,legacy:v.legacy,matrix:v.matrix,plans:v.plans,records:one(v.records,id),ids:v.ids?.includes(id)?[id]:[],calendar:{weekend:v.calendar?.weekend,events:mine(v.calendar?.events,'id',id,true)}};
+ for(const v of a.campaigns||[])if(v.ids?.includes(id))result.campaigns.push({...v,ids:[id],budget:0,targets:one(v.targets,id),values:one(v.values,id),final:Array.isArray(v.final)?mine(v.final,'id',id):null});
+ return result;
+}
+async function getUser(db,session){
+ if(typeof session!=='string'||!/^[a-f0-9]{64}$/.test(session))err('Session expired',401);
+ const token=await digest(session),u=await first(db,'SELECT u.*, s.digest, s.expires, s.seen_at FROM sessions s JOIN users u ON u.id=s.person WHERE s.digest=? AND s.expires>? AND u.active=1',[token,Date.now()]);
+ if(!u)err('Session expired',401);return u;
+}
+async function revoke(tx,id,reason,token=null){
+ const where=token?'person=? AND digest=?':'person=?',args=token?[id,token]:[id];
+ const now=Date.now();await q(tx,`UPDATE login_history SET ended=?,reason=? WHERE id IN (SELECT history_id FROM sessions WHERE ${where} AND expires>?) AND ended IS NULL`,[now,reason,...args,now]);
+ const r=await q(tx,'DELETE FROM sessions WHERE '+where,args);return r.rowsAffected;
+}
+const DENIED={error:'Login failed. Check your username or employee ID and password. After five failures wait 15 minutes.'};
+async function login(db,op,p,ip){
+ const ident=clean(p.login).toLowerCase(),pw=p.password,now=Date.now();
+ if(!ident||ident.length>128||typeof pw!=='string'||pw.length>72)return DENIED;
+ // Per-IP+identifier throttling also covers unknown users. Never store raw IP.
+ const key=await digest(ip+'|'+ident);
+ const tx=await db.transaction('write');
+ try{
+  const ipState=await first(tx,'SELECT * FROM login_throttle WHERE key=?',[key]);
+  if(ipState?.until_at>now){await tx.commit();return DENIED;}
+  const us=await rows(tx,'SELECT * FROM users WHERE username=? COLLATE NOCASE OR wn=? COLLATE NOCASE',[ident,ident]);
+  const u=us.length===1?us[0]:null;
+  if(!u||!u.active||u.blocked_until>now||!await verifyPassword(pw,u.verifier)){
+   const n=(Number(ipState?.failures||0)+1)%5;
+   await q(tx,'INSERT INTO login_throttle(key,failures,until_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET failures=excluded.failures,until_at=excluded.until_at',[key,n,n===0?now+900000:0]);
+   if(u&&u.blocked_until<=now){const f=(Number(u.failures)+1)%5;await q(tx,'UPDATE users SET failures=?,blocked_until=? WHERE id=?',[f,f===0?now+900000:0,u.id]);}
+   await tx.commit();return DENIED;
+  }
+  await q(tx,'DELETE FROM sessions WHERE expires<=?',[now]);
+  await q(tx,'DELETE FROM login_throttle WHERE key=?',[key]);
+  await q(tx,'UPDATE users SET failures=0,blocked_until=0 WHERE id=?',[u.id]);
+  const remembered=op==='remember_login',expires=now+(remembered?30*86400000:3600000),token=randomHex(32);
+  const h=await q(tx,'INSERT INTO login_history(person,name,username,wn,started,expires,device,remembered) VALUES(?,?,?,?,?,?,?,?)',[u.id,u.name,u.username,u.wn,now,expires,clean(p.device).slice(0,150)||'Unknown device',Number(remembered)]);
+  await q(tx,'INSERT INTO sessions(digest,person,expires,seen_at,history_id) VALUES(?,?,?,?,?)',[await digest(token),u.id,expires,now,Number(h.lastInsertRowid)]);
+  await tx.commit();return {token,remembered};
+ }finally{tx.close()}
+}
+const targetCols=['month','wn','name','sales_unit','sales_target','collection_target','cb_target','mbc_target','lines_target','total_billing_days'];
+const dailyCols=['report_date','wn','name','sales_unit','billing_day','turnover','sales_target_mtd','collected_amount','collection_target_mtd','mbc','cb','avg_lines','cod_advance','stf_pct','collection_tf_pct','fallback_sales','fallback_collection'];
+const matrixCols=['plan_year','plan_group','module','row_from','row_rule','column_from','column_rule','value_type','value'];
+const allowedModules=new Set(['Sales','Sales Special','Collection','Collection COD','Customer','Customer Gate','Customer Min Spend','Lines','Lines Gate']);
+function checkReport(row,kind,master){
+ if(!obj(row)||!master.has(row.wn))err('Report row has an unknown Sales Master employee ID.');
+ if(kind==='targets'){if(!date(row.month)||!row.month.endsWith('-01'))err('Invalid target month');}
+ else if(!date(row.report_date)||row.report_date>dubaiToday())err('Invalid report date');
+ const m=master.get(row.wn);row.name=m.name;row.sales_unit=m.sales_unit;
+ const cols=kind==='targets'?targetCols:dailyCols;
+ for(const c of cols.slice(4))if(row[c]!=null&&(typeof row[c]!=='number'||!Number.isFinite(row[c])))err('Invalid numeric field: '+c);
+ for(const c of ['cb','mbc','cb_target','mbc_target','billing_day','total_billing_days'])if(row[c]!=null&&!Number.isInteger(row[c]))err(c+' must be a whole number');
+ for(const c of ['sales_target','collection_target','mbc_target','lines_target','sales_target_mtd','collection_target_mtd','mbc','avg_lines','billing_day','total_billing_days'])if(row[c]!=null&&row[c]<0)err('Negative '+c);
+ if(row.billing_day>31||row.total_billing_days>31||row.total_billing_days===0)err('Invalid billing day count');
+}
+function checkMatrix(r){
+ if(!obj(r)||!Number.isInteger(r.plan_year)||r.plan_year<2000||r.plan_year>2200||typeof r.plan_group!=='string'||r.plan_group.includes('|')||!allowedModules.has(r.module)||!['Fixed','Percent','Number'].includes(r.value_type)||!Number.isFinite(r.value)||r.value<0)err('Invalid bonus rule');
+ for(const [n,k] of [['row_from','row_rule'],['column_from','column_rule']])if(r[n]==null?r[k]!=null:(!Number.isFinite(r[n])||!['>','>='].includes(r[k])))err('Invalid bonus threshold');
+}
+async function replaceTable(tx,table,cols,data){
+ if(!Array.isArray(data)||data.length>250000)err('Invalid or oversized '+table+' snapshot');
+ await q(tx,'DELETE FROM '+table);
+ // JSON expansion avoids one network request per report row.
+ for(let i=0;i<data.length;i+=500){
+  const args=JSON.stringify(data.slice(i,i+500));
+  await q(tx,`INSERT INTO ${table}(${cols.join(',')}) SELECT ${cols.map(c=>"json_extract(value,'$."+c+"')").join(',')} FROM json_each(?)`,[args]);
+ }
+}
+async function patchReports(tx,kind,patch,masters){
+ if(!obj(patch)||!Array.isArray(patch.upsert)||!Array.isArray(patch.remove)||patch.upsert.length+patch.remove.length>250000)err('Invalid or oversized report patch');
+ const cols=kind==='targets'?targetCols:dailyCols,table=kind==='targets'?'monthly_targets':'daily_figures',period=cols[0];
+ const seen=new Set();
+ for(const r of patch.upsert){checkReport(r,kind,masters);const key=r[period]+'|'+r.wn;if(seen.has(key))err('Duplicate report key');seen.add(key);}
+ for(const r of patch.remove){if(!obj(r)||!date(r[period])||!employeeId(r.wn))err('Invalid report removal');if(seen.has(r[period]+'|'+r.wn))err('Conflicting report patch');}
+ for(let i=0;i<patch.remove.length;i+=500)await q(tx,`DELETE FROM ${table} WHERE (${period},wn) IN (SELECT json_extract(value,'$.${period}'),json_extract(value,'$.wn') FROM json_each(?))`,[JSON.stringify(patch.remove.slice(i,i+500))]);
+ for(let i=0;i<patch.upsert.length;i+=500)await q(tx,`INSERT INTO ${table}(${cols.join(',')}) SELECT ${cols.map(c=>"json_extract(value,'$."+c+"')").join(',')} FROM json_each(?) WHERE true ON CONFLICT(${period},wn) DO UPDATE SET ${cols.slice(2).map(c=>c+'=excluded.'+c).join(',')}`,[JSON.stringify(patch.upsert.slice(i,i+500))]);
+}
+async function load(tx,u,a){
+ const admin=u.role==='admin',p=admin?null:await first(tx,'SELECT * FROM personal WHERE user_id=? AND wn=?',[u.id,u.wn]);
+ const shared=parse(a.app),state=admin?shared:{...scopeApp(shared,u.wn),...parse(p?.payload)};
+ const suffix=admin?'':' WHERE wn=?',args=admin?[]:[u.wn];
+ // Never include hashes, tokens, other consultants' records or master information for a sales login.
+ state.users=(await rows(tx,'SELECT id,username,name,role,wn,active,team,division,plan_group,joined,left_on FROM users'+(admin?'':' WHERE id=?')+' ORDER BY username',admin?[]:[u.id])).map(publicUser);
+ const master=await rows(tx,'SELECT id,name,sales_unit,area_manager,division_manager FROM sales_master'+(admin?'':' WHERE id=?'),args);
+ state.master=Object.fromEntries(master.map(r=>[r.id,masterRow(r)]));
+ return {version:exactVersion(a,admin?a.inbox_rev:p?.rev||0),uid:u.id,plan:parse(a.plan),state,
+  matrix:await rows(tx,'SELECT '+matrixCols.join(',')+' FROM commission_matrix'),targets:await rows(tx,'SELECT '+targetCols.join(',')+' FROM monthly_targets'+suffix,args),daily:await rows(tx,'SELECT '+dailyCols.join(',')+' FROM daily_figures'+suffix,args)};
+}
+async function addMasters(tx,input){
+ if(!obj(input))err('Invalid Sales Master');
+ const existing=await rows(tx,'SELECT id,identity_key FROM sales_master'),byId=new Map(existing.map(r=>[r.id,r.identity_key])),byKey=new Map(existing.map(r=>[r.identity_key,r.id])),fresh=[];
+ for(const [id,r] of Object.entries(input)){
+  if(!employeeId(id)||r.id!==id||!['name','unit','area','divisionManager'].every(k=>typeof r[k]==='string'&&clean(r[k])&&clean(r[k]).length<=160))err('Invalid Sales Master record');
+  const key=masterKey(r.name,r.unit);
+  if(byId.has(id)){if(byId.get(id)!==key)err('Existing employee identity cannot change.');continue;}
+  if(byKey.has(key))err('A master record already exists. Refresh and retry.',409);
+  fresh.push({id,key,name:clean(r.name),unit:clean(r.unit),area:clean(r.area),division:clean(r.divisionManager)});byId.set(id,key);byKey.set(key,id);
+ }
+ for(let i=0;i<fresh.length;i+=500)await q(tx,`INSERT INTO sales_master(id,identity_key,name,sales_unit,area_manager,division_manager)
+ SELECT json_extract(value,'$.id'),json_extract(value,'$.key'),json_extract(value,'$.name'),json_extract(value,'$.unit'),json_extract(value,'$.area'),json_extract(value,'$.division') FROM json_each(?)`,[JSON.stringify(fresh.slice(i,i+500))]);
+}
+async function save(tx,u,a,expected,p){
+ const admin=u.role==='admin',old=admin?null:await first(tx,'SELECT rev,payload FROM personal WHERE user_id=? AND wn=?',[u.id,u.wn]),personalRev=Number(old?.rev||0);
+ if(expected!==exactVersion(a,admin?a.inbox_rev:personalRev))err('Newer data exists. Refresh and repeat the last change.',409);
+ if(!obj(p))err('Invalid save');
+ if(admin){
+  if(!obj(p.app)||!obj(p.app.settings))err('Missing settings');
+  const app={...p.app};await addMasters(tx,app.master||{});delete app.master;delete app.users;delete app.targets;delete app.daily;delete app.matrices;
+  const masters=new Map((await rows(tx,'SELECT * FROM sales_master')).map(r=>[r.id,r]));
+  if(p.matrix!==undefined){if(!Array.isArray(p.matrix)||!p.matrix.length)err('Keep at least one matrix');p.matrix.forEach(checkMatrix);await replaceTable(tx,'commission_matrix',matrixCols,p.matrix);}
+  if(p.targets!==undefined){if(!Array.isArray(p.targets))err('Invalid monthly target snapshot');p.targets.forEach(r=>checkReport(r,'targets',masters));await replaceTable(tx,'monthly_targets',targetCols,p.targets);}
+  if(p.daily!==undefined){if(!Array.isArray(p.daily))err('Invalid daily snapshot');p.daily.forEach(r=>checkReport(r,'daily',masters));await replaceTable(tx,'daily_figures',dailyCols,p.daily);}
+  if(p.patches!==undefined){
+   if(!obj(p.patches)||Object.keys(p.patches).some(k=>!['targets','daily'].includes(k)))err('Invalid report patches');
+   for(const [kind,patch] of Object.entries(p.patches)){if(p[kind]!==undefined)err('Do not mix snapshots and patches');await patchReports(tx,kind,patch,masters);}
+  }
+  // Keep all master rows on server; no client can remove or rewrite an existing master by omitting it.
+  await q(tx,'UPDATE shared SET app=?, rev=rev+1 WHERE singleton=1',[JSON.stringify(app)]);
+  return {version:exactVersion({rev:Number(a.rev)+1},a.inbox_rev)};
+ }
+ if(['app','matrix','targets','daily','master','users','matrices','patches'].some(k=>Object.hasOwn(p,k)))err('Administrator access required',403);
+ const personal={};for(const k of ['goals','goalNames','todo','notes','called','commit','seen'])if(obj(p[k]))personal[k]=p[k];
+ if(JSON.stringify(personal).length>180000)err('Personal data limit exceeded');
+ await q(tx,'INSERT INTO personal(user_id,wn,rev,payload) VALUES(?,?,?,?) ON CONFLICT(user_id,wn) DO UPDATE SET rev=excluded.rev,payload=excluded.payload',[u.id,u.wn,personalRev+1,JSON.stringify(personal)]);
+ const app=parse(a.app),before=JSON.stringify(app);app.queries??=[];
+ for(const x of Array.isArray(p.queries)?p.queries:[]){
+  if(app.queries.some(q=>q.id===x.id))continue;
+  if(!/^q_[a-z0-9]{16}$/.test(x.id)||!month(x.ym)||app.queries.length>=500)err('Invalid question or inbox full');
+  app.queries.push({id:x.id,emp:u.wn,by:u.username,ym:x.ym,snap:String(x.snap||'').slice(0,10),msg:String(x.msg||'').slice(0,600),field:String(x.field||'').slice(0,80),t:Date.now(),status:'open',reply:''});
+ }
+ for(const [m,v] of Object.entries(app.recovery||{})){
+  if(app.closed?.[m]||!p.recovery?.[m])continue;
+  for(const r of v.rows||[])if(r.id===u.wn){const status=p.recovery[m].rows?.find(x=>x.code===r.code&&x.id===u.wn)?.status;if(['To contact','Called','Follow up','Visit planned','Promised'].includes(status))r.status=status;}
+ }
+ if(JSON.stringify(app)!==before)await q(tx,'UPDATE shared SET app=?, inbox_rev=inbox_rev+1 WHERE singleton=1',[JSON.stringify(app)]);
+ return {version:exactVersion(a,personalRev+1)};
+}
+async function account(tx,u,a,expected,p){
+ requireAdmin(u);if(expected!==exactVersion(a,a.inbox_rev))err('Newer data is available. Refresh.',409);
+ const action=p.action,allowed=['create','edit','assign','reset','activate','deactivate'];if(!allowed.includes(action))err('Invalid user action');
+ let target=action==='create'?null:await first(tx,'SELECT * FROM users WHERE id=?',[p.id]);
+ if(action!=='create'&&!target)err('User does not exist');if(target?.id===u.id&&!['edit','reset'].includes(action))err('Cannot change your own access');
+ let login=clean(p.username).toLowerCase(),name=clean(p.name),wn=clean(p.wn).toUpperCase(),kind=target?.role||p.role,verifier;
+ if(['create','assign','reset'].includes(action)||(action==='edit'&&login!==target.username)){if(!validPassword(p.password))err('Use a valid password of at least 6 characters.');verifier=await makeVerifier(p.password);}
+ if(['create','assign'].includes(action)){
+  if(kind==='sales'){
+   if(!employeeId(wn)||!await first(tx,'SELECT id FROM sales_master WHERE id=?',[wn]))err('Choose the Employee ID from Sales Master.');
+  }else if(kind!=='admin'||wn||action==='assign')err('Administrators have no employee ID.');
+ }
+ if(action==='create'||action==='edit'){
+  if(action==='create'&&!login)login=wn.toLowerCase();
+  if(!username(login)||!name||name.length>160)err('Check username and full name.');
+ }
+ const collision=async(login,wn,ignore)=>await first(tx,'SELECT id FROM users WHERE id<>? AND (username=? COLLATE NOCASE OR wn=? COLLATE NOCASE OR (? IS NOT NULL AND username=? COLLATE NOCASE) OR wn=? COLLATE NOCASE)',[ignore||'',login,wn,wn,wn,login]);
+ if(action==='create'){
+  if(await collision(login,wn||null,null))err('Username or employee ID already in use');
+  await q(tx,'INSERT INTO users(id,username,name,role,wn,verifier) VALUES(?,?,?,?,?,?)',[crypto.randomUUID(),login,name,kind,wn||null,verifier]);
+ }else if(action==='edit'){
+  if(await collision(login,target.wn,target.id))err('Username or employee ID already in use');
+  if((p.joined&&!date(p.joined))||(p.left&&!date(p.left))||(p.joined&&p.left&&p.left<p.joined))err('Invalid employment dates');
+  await q(tx,'UPDATE users SET username=?,name=?,team=?,division=?,plan_group=?,joined=?,left_on=?,verifier=coalesce(?,verifier),failures=CASE WHEN ? IS NULL THEN failures ELSE 0 END,blocked_until=CASE WHEN ? IS NULL THEN blocked_until ELSE 0 END WHERE id=?',[login,name,clean(p.team),clean(p.division),clean(p.plan),p.joined||'',p.left||'',verifier||null,verifier||null,verifier||null,target.id]);
+  if(verifier)await revoke(tx,target.id,'Profile changed');
+ }else if(action==='assign'){
+  if(wn===target.wn)err('Employee ID is already assigned.');
+  login=target.username===target.wn?.toLowerCase()?wn.toLowerCase():target.username;
+  if(await collision(login,wn,target.id))err('Employee ID or username already used');
+  await q(tx,'UPDATE users SET wn=?,username=?,verifier=?,failures=0,blocked_until=0 WHERE id=?',[wn,login,verifier,target.id]);await revoke(tx,target.id,'Profile changed');
+ }else if(action==='reset'){
+  await q(tx,'UPDATE users SET verifier=?,failures=0,blocked_until=0 WHERE id=?',[verifier,target.id]);await revoke(tx,target.id,'Password reset');
+ }else{
+  await q(tx,'UPDATE users SET active=? WHERE id=?',[Number(action==='activate'),target.id]);if(action==='deactivate')await revoke(tx,target.id,'Deactivated');
+ }
+ await q(tx,'UPDATE shared SET rev=rev+1 WHERE singleton=1');return {ok:true,signout:target?.id===u.id&&!!verifier};
+}
+async function activity(tx,u){
+ requireAdmin(u);const now=Date.now();
+ const r=await rows(tx,`SELECT u.id,u.name,u.username,u.wn,u.active,
+ (SELECT MAX(started) FROM login_history h WHERE h.person=u.id) AS lastLogin,
+ (SELECT COUNT(*) FROM sessions s WHERE s.person=u.id AND s.expires>?) AS sessions,
+ (SELECT COUNT(*) FROM sessions s JOIN login_history h ON s.history_id=h.id WHERE s.person=u.id AND s.expires>? AND h.remembered=1) AS remembered,
+ (SELECT MAX(seen_at) FROM sessions s WHERE s.person=u.id AND s.expires>?) AS lastSeen FROM users u ORDER BY username`,[now,now,now]);
+ return {asof:iso(now),rows:r.map(x=>({...x,active:!!x.active,lastLogin:iso(x.lastLogin),recent:Number(x.lastSeen||0)>=now-90000}))};
+}
+async function history(tx,u,p){
+ requireAdmin(u);const now=Date.now(),asof=Math.min(now,Number.isFinite(Date.parse(p.asof))?Date.parse(p.asof):now),args=[asof],conditions=['started<=?'];
+ if(p.before){const n=Number(p.before);if(!Number.isSafeInteger(n))err('Invalid cursor');conditions.push('id<?');args.push(n);}
+ if(p.person){conditions.push('person=?');args.push(String(p.person));}
+ if(p.from){if(!date(p.from))err('Invalid from date');conditions.push('started>=?');args.push(Date.parse(p.from+'T00:00:00+04:00'));}
+ if(p.to){if(!date(p.to))err('Invalid to date');conditions.push('started<?');args.push(Date.parse(p.to+'T00:00:00+04:00')+86400000);}
+ if(p.state==='open'||p.state==='ended'){conditions.push(p.state==='open'?'MIN(COALESCE(ended,expires),expires)>?':'MIN(COALESCE(ended,expires),expires)<=?');args.push(asof);}
+ const r=await rows(tx,'SELECT * FROM login_history WHERE '+conditions.join(' AND ')+' ORDER BY id DESC LIMIT 201',args);
+ return {asof:iso(asof),rows:r.map(h=>{const ended=h.ended!=null&&h.ended<=asof,expired=h.expires<=asof,end=ended?Math.min(h.ended,h.expires):expired?h.expires:null;return {id:String(h.id),name:h.name,username:h.username,wn:h.wn,start:iso(h.started),end:iso(end),device:h.device,remembered:!!h.remembered,status:ended?h.reason:expired?'Expired':'Signed in',seconds:Math.max(0,Math.floor(((end??asof)-h.started)/1000))}})};
+}
+export async function handle(db,body,ip='unknown'){
+ if(!obj(body)||typeof body.op!=='string')err('Invalid request');
+ const {op,expected,session_key}=body,p=body.payload??{};if(!obj(p))err('Invalid payload');
+ if(op==='login'||op==='remember_login')return login(db,op,p,ip);
+ const tx=await db.transaction('write');
+ try{
+  const u=await getUser(tx,session_key),a=await first(tx,'SELECT * FROM shared WHERE singleton=1');if(!a)err('Run Turso_Setup.sql first',503);
+  let r;
+  if(['heartbeat','load','login_activity'].includes(op)&&Number(u.seen_at)<Date.now()-15000)await q(tx,'UPDATE sessions SET seen_at=? WHERE digest=?',[Date.now(),u.digest]);
+  if(op==='load')r=await load(tx,u,a);
+  else if(op==='save')r=await save(tx,u,a,expected,p);
+  else if(op==='account')r=await account(tx,u,a,expected,p);
+  else if(op==='heartbeat'||op==='ping')r={ok:true};
+  else if(op==='logout'){await revoke(tx,u.id,'Signed out',u.digest);r={ok:true};}
+  else if(op==='login_activity')r=await activity(tx,u);
+  else if(op==='login_history')r=await history(tx,u,p);
+  else if(op==='revoke_sessions'){requireAdmin(u);const n=await revoke(tx,String(p.user_id),'Forced logout');r={ok:true,removed:n,self:p.user_id===u.id};}
+  else if(op==='change_password'){
+   if(u.blocked_until>Date.now())r={error:'Too many attempts. Wait 15 minutes.'};
+   else if(!validPassword(p.new_password)||p.new_password===p.current_password)r={error:'Choose a different valid password (at least 6 characters).'};
+   else if(!await verifyPassword(p.current_password,u.verifier)){
+    const f=(Number(u.failures)+1)%5;await q(tx,'UPDATE users SET failures=?,blocked_until=? WHERE id=?',[f,f===0?Date.now()+900000:0,u.id]);r={error:'Current password is incorrect.'};
+   }else{await q(tx,'UPDATE users SET verifier=?,failures=0,blocked_until=0 WHERE id=?',[await makeVerifier(p.new_password),u.id]);await revoke(tx,u.id,'Password changed');r={ok:true};}
+  }else err('Unsupported action');
+  await tx.commit();return r;
+ }finally{tx.close()}
+}

@@ -1,0 +1,57 @@
+﻿Module,Row From,Row Rule,Column From,Column Rule,Type,Value
+Collection,,,,,Percent,0.25
+Collection,75.0,>=,,,Percent,0.5
+Collection,85.0,>=,,,Percent,0.75
+Collection,95.0,>=,,,Percent,1.0
+Collection COD,,,,,Percent,1.25
+Customer,,,20.0,>=,Fixed,0.0
+Customer,,,31.0,>=,Fixed,0.0
+Customer,,,41.0,>=,Fixed,0.0
+Customer,,,51.0,>=,Fixed,0.0
+Customer,0.0,>=,20.0,>=,Fixed,0.0
+Customer,0.0,>=,31.0,>=,Fixed,0.0
+Customer,0.0,>=,41.0,>=,Fixed,100.0
+Customer,0.0,>=,51.0,>=,Fixed,200.0
+Customer,1.0,>=,20.0,>=,Fixed,0.0
+Customer,1.0,>=,31.0,>=,Fixed,500.0
+Customer,1.0,>=,41.0,>=,Fixed,750.0
+Customer,1.0,>=,51.0,>=,Fixed,1000.0
+Customer,2.0,>=,20.0,>=,Fixed,300.0
+Customer,2.0,>=,31.0,>=,Fixed,1000.0
+Customer,2.0,>=,41.0,>=,Fixed,1250.0
+Customer,2.0,>=,51.0,>=,Fixed,1500.0
+Customer,3.0,>=,20.0,>=,Fixed,500.0
+Customer,3.0,>=,31.0,>=,Fixed,1250.0
+Customer,3.0,>=,41.0,>=,Fixed,1500.0
+Customer,3.0,>=,51.0,>=,Fixed,1750.0
+Customer,4.0,>=,20.0,>=,Fixed,700.0
+Customer,4.0,>=,31.0,>=,Fixed,1500.0
+Customer,4.0,>=,41.0,>=,Fixed,1750.0
+Customer,4.0,>=,51.0,>=,Fixed,2000.0
+Customer Gate,,,,,Number,20.0
+Customer Min Spend,,,,,Number,300.0
+Lines,,,,,Fixed,0.0
+Lines,7.0,>=,,,Fixed,500.0
+Lines,11.0,>=,,,Fixed,1000.0
+Lines,15.0,>=,,,Fixed,2000.0
+Lines,19.0,>=,,,Fixed,3000.0
+Lines Gate,,,,,Number,90.0
+Sales,,,,,Fixed,0.0
+Sales,,,100000.0,>=,Fixed,500.0
+Sales,,,150000.0,>=,Fixed,1000.0
+Sales,90.0,>=,,,Fixed,500.0
+Sales,90.0,>=,100000.0,>=,Fixed,1000.0
+Sales,90.0,>=,150000.0,>=,Fixed,2000.0
+Sales,100.0,>=,,,Fixed,1000.0
+Sales,100.0,>=,100000.0,>=,Fixed,2000.0
+Sales,100.0,>=,150000.0,>=,Fixed,4000.0
+Sales,105.0,>,,,Fixed,1500.0
+Sales,105.0,>,100000.0,>=,Fixed,3000.0
+Sales,105.0,>,150000.0,>=,Fixed,5000.0
+Sales,111.0,>,,,Fixed,2000.0
+Sales,111.0,>,100000.0,>=,Fixed,4000.0
+Sales,111.0,>,150000.0,>=,Fixed,6000.0
+Sales,120.0,>,,,Fixed,2500.0
+Sales,120.0,>,100000.0,>=,Fixed,4500.0
+Sales,120.0,>,150000.0,>=,Percent,5.0
+Sales Special,120.0,>=,150000.0,>=,Percent,5.0
