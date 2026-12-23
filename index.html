@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-OD6o8UjNrhqYT2mNqgKrWhlTunyhbsTo4JR6g4IkgiI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-n1Rb6zHf69C9cRlCIV/VJJRl0ro5djwxJHE4MBwPccc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -44,21 +44,43 @@ button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.rc,.rcGrid{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
-.rc{max-width:1140px;margin:auto;font:13px/1.55 Arial,sans-serif;color:#475569;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.rcGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
-.rc section{padding:clamp(14px,2vw,24px);border:1px solid #dfe3e8;border-radius:14px;background:white;box-shadow:0 3px 10px #132a4006;min-width:0}
-.rc strong,.rc b,.rcBig{color:#172330}.rc strong{font-size:16px}.rc .rcBig{font-size:clamp(23px,3vw,32px);font-weight:800;margin-top:12px;line-height:1.25}
-.rcRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:3px 0}.rcRow b{text-align:right}
-.rcBadge,.rcKey{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.rcBadge{display:inline-block;border-radius:15px;padding:4px 9px;background:#fff1f1;color:#a20a17}
-.rcKey{border-top:1px solid #e3e6eb;margin:13px 0 4px;padding-top:11px}
-.rcTrack{height:7px;background:#e9edf0;border-radius:8px;margin:12px 0}.rcTrack div{background:var(--rc);height:100%;border-radius:8px}
-.rc .rcGap{font-size:21px}.rcTip{color:#006447;font-weight:600;margin-top:4px}
-.rcAction{margin-top:9px;padding:10px 14px;background:#f6f7f9;border-left:3px solid #bb0915;border-radius:4px}.rc .rcEnd{text-align:center;background:#fff8f7}
+.rc{container-type:inline-size;max-width:1150px;margin:auto;font:14px/1.5 system-ui,sans-serif;color:#475669;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.rc *{box-sizing:border-box}
+.rcGrid,.rcSteps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.rc section{min-width:0;padding:22px;border-radius:18px;border:1px solid #dee4eb;background:#fff;box-shadow:0 4px 14px #18263806}
+.rc .rcHero{background:linear-gradient(115deg,#142133,#243955);color:#d4deec;border:0;border-left:6px solid #d71925;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:24px 28px}
+.rcHero .rcBig{color:white;font-size:clamp(23px,3vw,31px);margin:5px 0}
+.rcHero .rcKey{color:#e1e8f1;margin:0}
+.rcDate{margin-top:12px;color:#c6d5e6;font-size:13px}
+.rcDays{display:flex;align-items:center;gap:15px;flex-shrink:0;font-size:13px}
+.rcRing{background:conic-gradient(#ff616b var(--done),#ffffff26 0);border-radius:50%;padding:6px}
+.rcRing div{border-radius:50%;background:#213550;color:white;font-size:25px;width:68px;height:68px;display:grid;place-items:center;font-weight:750}
+.rc b,.rc strong,.rcBig{color:#142235}
+.rc strong{font-size:16px;letter-spacing:-.02em}
+.rc .rcDays b{color:white;font-size:16px}
+.rcRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:5px 0}
+.rcRow b{text-align:right}
+.rcTitle{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rcTitle svg{width:36px;height:36px;flex-shrink:0;padding:7px;background:var(--tint);color:var(--rc);border-radius:11px}
+.rcBadge{font-size:12px;font-weight:650;padding:4px 9px;background:#eff3f7;border-radius:15px;color:#425368;margin-left:auto}
+.rcBadge.good{background:#dcf6ec;color:#07634e}.rcBadge.warn{background:#fff1db;color:#884500}
+.rcBig{font-size:36px;line-height:1.15;font-weight:780;letter-spacing:-.035em;margin:16px 0 2px}
+.rcTrack{height:8px;background:#edf0f4;border-radius:8px;margin:14px 0;overflow:hidden}.rcTrack div{height:100%;background:var(--rc);border-radius:8px}
+.rcKey{font-size:11px;text-transform:uppercase;font-weight:700;letter-spacing:.09em;margin-bottom:4px}
+.rc .rcGap{font-size:22px}
+.rcTile{display:flex;flex-direction:column}
+.rcFoot{margin-top:auto;padding:14px 16px;background:var(--tint);border-radius:12px}
+.rcTip{font-size:13px;margin-top:4px;color:#31465b}
+.rcDetail{margin-bottom:12px}
+.rcSteps{margin-top:16px;gap:10px}
+.rcAction{display:flex;align-items:flex-start;gap:12px;border-radius:12px;background:#f4f6f9;padding:14px}
+.rcAction:first-child{background:#fff1f2}
+.rcAction span{border-radius:50%;background:white;color:#495a72;font-weight:700;min-width:28px;text-align:center;line-height:28px}
+.rcAction:first-child span{background:#bf1020;color:white}
+.rc .rcEnd{text-align:center;padding:15px;border:0;background:transparent;box-shadow:none}
+.rc small{font-size:12px;color:#546579}
 .stPresets [aria-pressed=true]{background:#ab0814!important;color:white!important}
-.rc{container-type:inline-size}
-@container (min-width:660px){.rcGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:740px){.rcGrid,.rcSteps{grid-template-columns:minmax(0,1fr)}.rc .rcHero{flex-direction:column;align-items:start;padding:18px}.rc section{padding:16px}.rcRing div{width:46px;height:46px;font-size:19px}.rcBadge{margin-left:0}.rcTitle{gap:7px}.rcBig{font-size:31px}}
 </style>
 <style>
 #roster{container-type:inline-size}
@@ -4405,18 +4427,29 @@ function recDashboard(ym,id,p){
  const row=(l,r)=>'<div class="rcRow"><span>'+l+'</span><b>'+r+'</b></div>';
  const bar=x=>'<div class="rcTrack" aria-hidden="true"><div style="width:'+Math.max(0,Math.min(100,x))+'%"></div></div>';
  const label=x=>x>=120?'Outstanding':x>=105?'Great performance':x>=100?'Target achieved':x>=90?'Almost there':x>=70?'Keep pushing':'Needs attention';
- const card=(color,title,badge,value,desc,progress,details,key,gap,tip)=>'<section style="--rc:'+color+'">'+row('<strong>'+title+'</strong>','<span class="rcBadge">'+badge+'</span>')+'<div class="rcBig">'+value+'</div>'+desc+bar(progress)+details+'<div class="rcKey">'+key+'</div><strong class="rcGap">'+gap+'</strong><div class="rcTip">'+tip+'</div></section>';
+ const icons=[
+ 'M3 17l7-7 4 4 7-9M14 5h7v7',
+ 'M3 6h18v13H3zM3 10h18M7 15h4',
+ 'M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 21v-2a7 5 0 0 1 14 0v2M19 6v6m-3-3h6',
+ 'M4 19V13M11 19V5M18 19V9M2 21h20'];
+ let tile=0;
+ const card=(color,title,badge,value,desc,progress,details,key,gap,tip)=>{
+ const j=tile++,tone=/achieved|Great|Outstanding|Growing|Goal/.test(badge)?'good':/attention|Recover/.test(badge)?'warn':'';
+ return '<section class="rcTile" style="--rc:'+color+';--tint:'+['#fff1f2','#fff7e4','#fff2e9','#e6f7f4'][j]+'"><div class="rcTitle"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[j]+'"/></svg><strong>'+title+'</strong><span class="rcBadge '+tone+'">'+badge+'</span></div><div class="rcBig">'+value+'</div>'+desc+bar(progress)+'<div class="rcDetail">'+details+'</div><div class="rcFoot"><div class="rcKey">'+key+'</div><strong class="rcGap">'+gap+'</strong><div class="rcTip">'+tip+'</div></div></section>';
+ };
  const actions=[],add=(name,text,priority)=>actions.push({name,text,priority});
  const next=(tiers,x,target)=>[...tiers,...(target>0?[{min:target}]:[])].filter(b=>b.min!=null&&(b.min>x+1e-9||b.incl===false&&Math.abs(b.min-x)<1e-9)).sort((a,b)=>a.min-b.min)[0];
  const salesPct=t.sales>0?100*i.sales/t.sales:null,gate=m.lines.gateStf;
  function financial(sales){
   const title=sales?'Sales achievement':'Collection performance',amt=sales?i.sales:i.std+i.cod,goal=sales?t.sales:t.collection;
   const pct=goal>0?100*amt/goal:null,b=pct==null?null:next(sales?m.sales.stf:m.collection.tiers,pct,100);
+  const pace=sales?p.a?.salesMtdTarget:p.a?.collectionMtdTarget;
+  const paceRow=pace>0?row(sales?'Sales Target MTD':'Collection Target MTD',cash(pace))+row('Against MTD target',(100*amt/pace).toFixed(1)+'% · '+(Math.abs(amt-pace)<0.005?'On target':cash(Math.abs(amt-pace))+(amt<pace?' behind':' ahead'))):row('MTD target','Unavailable');
   const threshold=b?(b.incl===false?'above ':'')+num(b.min)+'%':'';
-  const gap=b?Math.max(0,((b.incl===false?Math.floor(goal*b.min+1e-7)+1:Math.round(goal*b.min))-Math.round(amt*100))/100):0;
+  const gap=b?Math.max(0,((b.incl===false?Math.floor(goal*b.min+1e-7)+1:Math.ceil(goal*b.min-1e-7))-Math.round(amt*100))/100):0;
   const tip=b?(sales?'Generate ':'Collect ')+cash(gap)+' more to finish '+(b.incl===false?'above ':'at ')+num(b.min)+'% of target.':pct==null?'Ask your manager to confirm the monthly target.':'All milestones reached. Keep it up!';
-  add(sales?'Sales':'Collection',tip,pct==null?5:!b?9:sales&&pct<gate?-1:pct/100);
-  return card(sales?'#c30b16':'#d29b00',title,pct==null?'Target pending':label(pct),pct==null?'—':pct.toFixed(1)+'%','MTD achievement against monthly target',pct||0,row(sales?'MTD sales':'MTD collection',cash(amt))+row(sales?'Monthly sales target':'Monthly collection target',goal>0?cash(goal):'—'),b?'Gap to next milestone · '+threshold:'Monthly progress',b?cash(gap):pct==null?'Target pending':'Goal reached',active&&b&&w.left>0?cash(Math.ceil(gap*100/w.left)/100)+' per remaining billing day':active?tip:'');
+  add(sales?'Sales':'Collection',tip,pct==null?5:!b?9:sales&&pct<gate?-1:pct>=100?2+pct/100:pct/100);
+  return card(sales?'#c30b16':'#d29b00',title,pct==null?'Target pending':label(pct<100?Math.min(99.9,+pct.toFixed(1)):pct),pct==null?'—':pct<100&&pct>=99.95?'<span>&lt;100%</span>':pct.toFixed(1)+'%','MTD achievement against monthly target',pct||0,row(sales?'MTD sales':'MTD collection',cash(amt))+row(sales?'Monthly sales target':'Monthly collection target',goal>0?cash(goal):'—')+paceRow,b?'Gap to next milestone · '+threshold:'Monthly progress',b?cash(gap):pct==null?'Target pending':'Goal reached',active&&b&&w.left>0?cash(Math.ceil(gap*100/w.left-1e-7)/100)+' per remaining billing day':active?tip:'');
  }
  const cb=next(m.customer.cb,i.cb,t.cb)?.min,mb=next(m.customer.mbc,i.mbc,t.mbc)?.min,line=next(m.lines.tiers,i.lines,t.lines)?.min;
  const customer=[mb!=null?'Activate '+num(mb-i.mbc)+' more buying customers.':'',cb!=null?'Grow customer balance from '+sign(i.cb)+' to '+sign(cb)+'.':''].filter(Boolean).join(' ')||'Maintain your customer base.';
@@ -4424,15 +4457,15 @@ function recDashboard(ym,id,p){
  const productivity=line==null?'Maintain your current pace.':'Raise the monthly average from '+num(i.lines)+' to '+num(line)+' lines per day.';
  add('Customer growth',customer,mb?i.mbc/mb:cb!=null?0.99:9);
  add('Productivity',productivity,line?i.lines/line:9);
- const head='<section>'+row('SALES PERFORMANCE PORTAL',esc(ymLabel(ym)))+'<div class="rcBig">Good '+(hour<12?'morning':hour<18?'afternoon':'evening')+(first?', '+esc(first):'')+' 👋</div>'+esc(['Sales consultant',master.unit,master.area?'Area manager · '+master.area:''].filter(Boolean).join(' · '))+'<div class="rcKey">'+(p.hasData?'Figures through '+esc(dLabel(p.asOf)):'Awaiting daily figures')+(closed?' · Month ended':pending&&p.hasData?' · Earlier or incomplete figures':'')+'</div></section>';
- if(p.hasData&&!closed&&!completeDay(ym,id,p.asOf))return '<div class="rc">'+head+'<section>Daily figures are incomplete. Upload a complete daily report for this consultant.</section></div>';
+ const days=p.hasData&&w.total>0?'<div class="rcDays"><div class="rcRing" style="--done:'+Math.min(100,w.elapsed*100/w.total)+'%"><div>'+num(w.left)+'</div></div><div><b>Billing days left</b><br>'+num(w.elapsed)+' of '+num(w.total)+' completed</div></div>':'';
+ const head='<section class="rcHero"><div><div class="rcKey">My performance · '+esc(ymLabel(ym))+'</div><div class="rcBig">Good '+(hour<12?'morning':hour<18?'afternoon':'evening')+(first?', '+esc(first):'')+'</div>'+esc([master.unit||t.unit||p.a?.unit,master.area?'Area manager · '+master.area:''].filter(Boolean).join(' · '))+'<div class="rcDate">'+(p.hasData?'Figures through '+esc(dLabel(p.asOf)):'Awaiting daily figures')+(closed?' · Month ended':pending&&p.hasData?' · Earlier or incomplete figures':'')+'</div></div>'+days+'</section>';
+ if(p.hasData&&!isClosed(ym)&&!completeDay(ym,id,p.asOf))return '<div class="rc">'+head+'<section>Daily figures are incomplete. Upload a complete daily report for this consultant.</section></div>';
  if(!p.hasData)return '<div class="rc">'+head+'<section>There are no daily figures for this month. Choose another reporting month or check with your manager.</section></div>';
  const cards=financial(true)+financial(false)+
- card('#e47b25','Customer development',i.cb>0?'Growing':i.cb<0?'Recover customers':'Steady',sign(i.cb)+' CB','Customer balance',cb>0?100*i.cb/cb:i.cb>=0?100:0,row('Current CB',sign(i.cb))+row('Next CB milestone',cb!=null?sign(cb):'Reached'),'Monthly buying customers',num(i.mbc)+(mb?' / '+num(mb):' · top milestone')+bar(mb?100*i.mbc/mb:100),active?customer:'')+
- card('#009683','Lines per day',line?'Keep pushing':'Goal reached',i.lines.toFixed(1),'Average invoiced lines per billing day',line?100*i.lines/line:100,row('Next milestone',line?num(line)+' lines/day':'Reached')+row('Billing days left',w.left??'—')+(active&&needed!=null?row('Required average from now',num(needed)+' lines/day'):''),'Daily productivity gap',line?'+'+num(line-i.lines)+' lines/day':'Goal reached',gate>0?'Sales rule · At least '+num(gate)+'% of monthly sales target '+(salesPct==null?'(target pending)':salesPct>=gate?'✓':'(not yet reached)'):'');
- const plan=active?'<section><strong>Your action plan</strong><div>Sales below the productivity threshold comes first, then the largest relative gaps.</div>'+actions.sort((a,b)=>a.priority-b.priority).map((a,j)=>'<div class="rcAction"><b>0'+(j+1)+' · '+a.name+'</b><br>'+a.text+'</div>').join('')+'</section>':'<section>'+(closed?'Month complete. Review your results above.':'The action plan will resume when complete daily figures are available.')+'</section>';
- const summary=row('Month to date', 'Sales '+(salesPct==null?'—':salesPct.toFixed(1)+'%')+' · Collection '+(t.collection>0?((i.std+i.cod)*100/t.collection).toFixed(1)+'%':'—')+' · '+num(i.mbc)+' buyers · '+num(i.lines)+' lines/day');
- return '<div class="rc">'+head.replace('</section>',summary+'</section>')+'<div class="rcGrid">'+cards+'</div>'+plan+'<section class="rcEnd"><strong>Every customer counts. Every order matters.</strong><br>One more call, one more visit, one more opportunity.</section><small>The figures displayed in this portal represent Month-to-Date performance against assigned targets and are provided for performance tracking and motivation purposes only. They do not represent confirmed or earned commission, bonus, or incentive amounts. Final incentive eligibility and calculations are subject to month-end validation, applicable company policies, credit notes, quality checks, and management approval.</small></div>';
+ card('#e47b25','Customer development',i.cb>0?'Growing':i.cb<0?'Recover customers':'Steady',sign(i.cb)+' CB','Customer balance',cb>0?100*i.cb/cb:i.cb>=0?100:0,row('Monthly CB target',t.cb!=null?sign(t.cb):'—')+row('Monthly buyer target',esc(t.mbc??'—'))+row('Next CB milestone',cb!=null?sign(cb):'Reached'),'Monthly buying customers',num(i.mbc)+(mb?' / '+num(mb):' · top milestone')+bar(mb?100*i.mbc/mb:100),active?customer:'')+
+ card('#009683','Lines per day',line?'Keep pushing':'Goal reached',num(i.lines)+' lines/day','Average per billing day',line?100*i.lines/line:100,row('Next milestone',line?num(line)+' lines/day':'Reached')+row('Monthly lines/day target',esc(t.lines??'—'))+(active&&needed!=null?row('Required average from now',num(needed)+' lines/day'):''),'Daily productivity gap',line?'+'+num(line-i.lines)+' lines/day':'Goal reached',gate>0?'Sales rule · At least '+num(gate)+'% of monthly sales target '+(salesPct==null?'(target pending)':salesPct>=gate?'✓':'(not yet reached)'):'');
+ const plan=active?'<section><strong>Your action plan</strong><div>Start with the first open priority.</div><div class="rcSteps">'+actions.sort((a,b)=>a.priority-b.priority).map((a,j)=>'<div class="rcAction"><span>'+(j+1)+'</span><div><b>'+a.name+'</b><br>'+a.text+'</div></div>').join('')+'</div></section>':'<section>'+(closed?'Month complete. Review your results above.':'The action plan will resume when complete daily figures are available.')+'</section>';
+ return '<div class="rc">'+head+'<div class="rcGrid">'+cards+'</div>'+plan+'<section class="rcEnd"><strong>Every customer counts. Every order matters.</strong><br>One more call, one more visit, one more opportunity.</section><small>The figures displayed in this portal represent Month-to-Date performance against assigned targets and are provided for performance tracking and motivation purposes only. They do not represent confirmed or earned commission, bonus, or incentive amounts. Final incentive eligibility and calculations are subject to month-end validation, applicable company policies, credit notes, quality checks, and management approval.</small></div>';
 }
 
 function viewDash() {
