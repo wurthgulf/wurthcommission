@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-3P3nxuPPn1BydHaQ2MVox7OBX4ptDhvNCLbT7CyiiYA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-BfS6FZ8MHDatF1GO/DucUaJ5NumQpD9jrcytqkTCmBw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -2511,19 +2511,21 @@ function viewUploads() {
 }
 
 let importingStaff=false;
-const staffHeader=['WN Number','Name','Username','Team','Division','Plan Group','Password'];
+const staffHeader=['Name','Sales Unit','WN Number','Username','Team','Division','Plan Group','Password'];
 function staffTemplate(){
  if(me()?.role!=='admin')return;
- const X=window.XLSX,b=X.utils.book_new(),s=X.utils.aoa_to_sheet([staffHeader,...masterRows().filter(x=>!userByEmp(x.id)).map(x=>[x.id,x.name,'',x.area,x.divisionManager,'','']),...Array.from({length:25},()=>['','','','','','',''])]);
- s['!cols']=[18,32,24,22,22,22,36].map(wch=>({wch}));
- for(let i=2;i<=101;i++)for(const col of ['A','C','G'])s[col+i]={t:'s',v:'',z:'@',s:{numFmt:'@'}};s['!autofilter']={ref:'A1:G101'};
+ const X=window.XLSX,b=X.utils.book_new(),s=X.utils.aoa_to_sheet([staffHeader,...masterRows().filter(x=>!userByEmp(x.id)).map(x=>[x.name,x.unit,x.id,'',x.area,x.divisionManager,'','']),...Array.from({length:25},()=>Array(8).fill(''))]);
+ s['!cols']=[32,22,32,24,22,22,22,36].map(wch=>({wch}));
+ const last=Math.max(101,X.utils.decode_range(s['!ref']).e.r+1);
+ for(let i=2;i<=last;i++)for(const col of ['A','B','C','D','H'])s[col+i]={t:'s',v:String(s[col+i]?.v??''),z:'@',s:{numFmt:'@'}};
+ s['!ref']='A1:H'+last;s['!autofilter']={ref:s['!ref']};
  X.utils.book_append_sheet(b,s,'Consultants');X.writeFile(b,'Consultants_Password.xlsx');
 }
 function staffOpen(){
  if(me()?.role!=='admin'||importingStaff)return;
  openModal(`<h3>Bulk upload users</h3><p>Create active sales consultant accounts from the first worksheet or a CSV. Existing accounts are skipped. Add administrators individually.</p>
  <div class="row">${wcButton('staffTemplate','Excel template')}${wcButton('staffCSV','CSV template')}</div>
- <p>Enter Name and WN Number as text. Username, Team, Division and Plan Group are optional. A blank username uses the WN. Use one row per person and up to 100 people per file.</p>
+ <p>Use the Name, Sales Unit and WN Number (SM- ID) from Sales Master. The Excel template fills these in for consultants without accounts. Username, Team, Division and Plan Group are optional. A blank username uses the WN. Use one row per person and up to 100 people per file.</p>
  <p>Password is required for every new user. Use text with at least 6 characters and at most 72 UTF-8 bytes. Avoid spaces at either end. Keep the file private and remove it after use.</p>
  <label>Choose Excel or CSV<input id="staff-input" class="input" type="file" accept=".xlsx,.xls,.csv"></label>
  <div id="staff-error" class="err" role="alert"></div><div class="modal-foot">${wcButton('modal-close','Cancel')}</div>`);
@@ -2541,31 +2543,35 @@ function staffReview(raw,file){
  const lines=raw.filter(r=>r.some(v=>String(v??'').trim()));
  if(lines.length<2||lines.length>101)throw Error('Include a header and 1 to 100 consultants.');
  const headers=lines[0].map(norm);
- const aliases=[['wnnumber','wn','employeeid'],['name','fullname','consultantname'],['username','login'],['team'],['division'],['plangroup','plan'],['password']];
+ const aliases=[['wnnumber','wn','employeeid'],['name','fullname','consultantname'],['username','login'],['team'],['division'],['plangroup','plan'],['password'],['salesunit','unit']];
  const pos=aliases.map(a=>headers.findIndex(x=>a.includes(x)));
- if(pos[0]<0||pos[1]<0||pos[6]<0||headers.some(h=>h&&!aliases.some(a=>a.includes(h)))||aliases.some(a=>headers.filter(h=>a.includes(h)).length>1))throw Error('Use the new seven-column template. Name, WN Number and Password are required. Remove role columns and duplicate headings.');
+ if(pos[0]<0||pos[1]<0||pos[6]<0||headers.some(h=>h&&!aliases.some(a=>a.includes(h)))||aliases.some(a=>headers.filter(h=>a.includes(h)).length>1))throw Error('Use the eight-column template with Name, Sales Unit, WN Number and Password. Remove role columns and duplicate headings.');
  const reserved=new Set(S.users.flatMap(u=>[u.username,u.empId].filter(Boolean).map(v=>v.toLowerCase()))),counts=new Map();
  const items=lines.slice(1).map((r,i)=>{
   const [wn,name,user,team,division,plan]=pos.map(j=>String(r[j]??'').trim()),username=(user||wn).toLowerCase(),keys=[...new Set([username,wn.toLowerCase()])];
   for(const key of keys)counts.set(key,(counts.get(key)||0)+1);
   const password=r[pos[6]]??'';
+  const employee=masterById(wn.toUpperCase()),unit=pos[7]>=0?String(r[pos[7]]??'').trim():employee?.unit||'';
   let reason='';
   if(!name||name.length>120)reason='Check name';
   else if(!/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/.test(wn)||/^(constructor|prototype)$/i.test(wn))reason='Invalid WN';
   else if(!/^[a-z0-9][a-z0-9._+-]{0,127}$/.test(username))reason='Invalid username';
   else if(keys.some(x=>reserved.has(x)))reason='Already in use';
+  else if(!unit&&pos[7]>=0)reason='Missing Sales Unit';
+  else if(!employee)reason='WN not found in Sales Master';
+  else if(masterKey(name,unit)!==masterKey(employee.name,employee.unit))reason='Name or Sales Unit does not match WN';
   else if(r.some((x,j)=>!headers[j]&&String(x??'').trim()))reason='Extra columns';
   else if(typeof password!=='string')reason='Use text for Password';
   else if(!password)reason='Missing password';
   else if(password!==password.trim()||/[\r\n\x00]/.test(password))reason='Check password spacing';
   else if([...password].length<6||new TextEncoder().encode(password).length>72)reason='Use 6 or more characters, up to 72 UTF-8 bytes';
-  return {wn:wn.toUpperCase(),name,username,team,division,plan,reason,keys,password};
+  return {wn:wn.toUpperCase(),name,unit,username,team,division,plan,reason,keys,password};
 
  });
  for(const r of items)if(!r.reason&&r.keys.some(x=>counts.get(x)>1))r.reason='Duplicate in file';
  const ready=items.filter(x=>!x.reason),version=revision;
  openModal(`<h3>Review new users</h3><p>${esc(file)} · ${ready.length} ready · ${items.length-ready.length} skipped</p>
- <div class="tblwrap" style="max-height:42vh"><table class="tbl"><thead><tr><th>Status</th>${staffHeader.slice(0,-1).map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${items.map(r=>'<tr>'+[r.reason||'Ready',r.wn,r.name,r.username,r.team,r.division,r.plan].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
+ <div class="tblwrap" style="max-height:42vh"><table class="tbl"><thead><tr><th>Status</th>${staffHeader.slice(0,-1).map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${items.map(r=>'<tr>'+[r.reason||'Ready',r.name,r.unit,r.wn,r.username,r.team,r.division,r.plan].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
  <p>Check every WN. It grants access to that consultant’s figures. Only ready rows will be created. Accounts save one at a time. Keep this window open.</p>
  <div role="status" id="staff-progress"></div><div class="modal-foot">${wcButton('modal-close','Cancel')}<button class="btn btn-primary" id="staff-go" ${ready.length?'':'disabled'}>Create ${ready.length} users</button></div>`,true);
  $('#staff-go').onclick=async()=>{
