@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-7vI2+JODVURieP6GBSUjj6uTW57Ra5Aka39WLQRpqQE='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-ADWG3g2AvY1pWte/CvU/mtdLCrPVuYK8qGovI/jIz88='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -2525,7 +2525,7 @@ function staffOpen(){
  if(me()?.role!=='admin'||importingStaff)return;
  openModal(`<h3>Bulk upload users</h3><p>Create active sales consultant accounts from the first worksheet or a CSV. Existing accounts are skipped. Add administrators individually.</p>
  <div class="row">${wcButton('staffTemplate','Excel template')}${wcButton('staffCSV','CSV template')}</div>
- <p>Match Sales Master by Name and Sales Unit. Enter the actual employee WN Number as text to keep leading zeros. WN and username both work for sign-in. Username, Team, Division and Plan Group are optional. A blank username uses the WN. Use one row per person and up to 100 people per file.</p>
+ <p>Match Sales Master by Name and Sales Unit. Enter each unique WN as WN followed by exactly eight digits, for example WN00180333. Keep all leading zeros. WN and username both work for sign-in. Username, Team, Division and Plan Group are optional. A blank username uses the WN. Use one row per person and up to 100 people per file.</p>
  <p>Password is required for every new user. Use text with at least 6 characters and at most 72 UTF-8 bytes. Avoid spaces at either end. Keep the file private and remove it after use.</p>
  <label>Choose Excel or CSV<input id="staff-input" class="input" type="file" accept=".xlsx,.xls,.csv"></label>
  <div id="staff-error" class="err" role="alert"></div><div class="modal-foot">${wcButton('modal-close','Cancel')}</div>`);
@@ -2548,7 +2548,7 @@ function staffReview(raw,file){
  if(pos[0]<0||pos[1]<0||pos[6]<0||pos[7]<0||headers.some(h=>h&&!aliases.some(a=>a.includes(h)))||aliases.some(a=>headers.filter(h=>a.includes(h)).length>1))throw Error('Use the eight-column template with Name, Sales Unit, WN Number and Password. Remove role columns and duplicate headings.');
  const reserved=new Set(S.users.flatMap(u=>[u.username,u.empId,u.employeeNo].filter(Boolean).map(v=>v.toLowerCase()))),counts=new Map();
  const items=lines.slice(1).map((r,i)=>{
-  const [wn,name,user,team,division,plan]=pos.map(j=>String(r[j]??'').trim()),username=(user||wn).toLowerCase(),keys=[...new Set([username,wn.toLowerCase()])];
+  const [rawWN,name,user,team,division,plan]=pos.map(j=>String(r[j]??'').trim()),wn=rawWN.toUpperCase(),username=(user||wn).toLowerCase(),keys=[...new Set([username,wn.toLowerCase()])];
 
   const password=r[pos[6]]??'';
   const unit=String(r[pos[7]]??'').trim(),employee=masterByKey(name,unit);
@@ -2556,7 +2556,7 @@ function staffReview(raw,file){
   for(const key of keys)counts.set(key,(counts.get(key)||0)+1);
   let reason='';
   if(!name||name.length>120)reason='Check name';
-  else if(/^SM-[A-F0-9]{24}$/i.test(wn)||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/.test(wn)||/^(constructor|prototype)$/i.test(wn))reason='Invalid WN';
+  else if(!/^WN[0-9]{8}$/.test(wn))reason='Use WN followed by 8 digits, e.g. WN00180333';
   else if(!/^[a-z0-9][a-z0-9._+-]{0,127}$/.test(username))reason='Invalid username';
   else if(keys.some(x=>reserved.has(x)))reason='Already in use';
   else if(!unit&&pos[7]>=0)reason='Missing Sales Unit';
@@ -2791,11 +2791,11 @@ function directoryDialog(el){
  if(me()?.role!=='admin'||writing||dirty||refreshInFlight)return toast('Wait for saving to finish.');
  const {command:a,id}=el.dataset,u=S.users.find(x=>x.id===id),edit=a==='edit',create=a==='create',assign=a==='assign',pass=create||assign||a==='reset';
  const title={edit:'Edit profile',create:'Add user',assign:u?.empId?'Change report link':'Assign report link',reset:'Reset password',activate:'Activate',deactivate:'Deactivate'}[a];
- const field=(label,key,value='',type='text',required=true)=>`<label class="field" style="display:block;margin:12px 0">${label}<input class="input" name="${key}" type="${type}" ${key==='wn'?'list="master-ids"':''} autocomplete="${type==='password'?'new-password':'off'}" ${required?'required':''} value="${esc(value)}"></label>`;
+ const field=(label,key,value='',type='text',required=true)=>`<label class="field" style="display:block;margin:12px 0">${label}<input class="input" name="${key}" type="${type}" ${key==='wn'?'list="master-ids"':key==='employeeNo'?'pattern="[Ww][Nn][0-9]{8}" placeholder="WN00180333" title="WN followed by eight digits"':''} autocomplete="${type==='password'?'new-password':'off'}" ${required?'required':''} value="${esc(value)}"></label>`;
  openModal(`<form id="directory-form"><h3>${title}</h3>
  ${create?`<label class="field">Role<select class="input" name="role"><option value="sales">Sales consultant</option><option value="admin">Administrator</option></select></label>${field('Full name','name')}${field('Username','username','','text',false)}`:`<p><b>${esc(u.name)}</b> · ${esc(u.username)}${u.employeeNo?' · WN '+esc(u.employeeNo):''}</p>`}
  ${edit?field('Full name','name',u.name)+field('Username','username',u.username)+`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0 12px">${[['Team','team'],['Division','division'],['Plan group','plan'],['Joining date','joined'],['Leaving date','left']].map(([label,k])=>field(label,k,u[k]||'',['left','joined'].includes(k)?'date':'text',false)).join('')}</div><div id="rename-pw" hidden><p>Changing the username requires a new password and ends current sessions.</p>${field('New password','password','','password',false)+field('Confirm password','repeat','','password',false)}</div>`:''}
- ${create||edit&&u.role==='sales'?field('WN Number (employee login)','employeeNo',u?.employeeNo||'','text',false):''}
+ ${create||edit&&u.role==='sales'?field('WN Number (WN + 8 digits)','employeeNo',u?.employeeNo||'','text',true):''}
  ${create||assign?field('Employee ID (from Sales Master)','wn',u?.empId)+`<datalist id="master-ids">${masterRows().map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.unit)}</option>`).join('')}</datalist>`:''}
  <p class="muted" id="directory-tip">${edit?'Use Change report link to assign the Sales Master Employee ID for report access. A leaving date alone does not deactivate an account.':create?'For a sales user, enter the Employee ID shown in Sales Master. Enter the actual WN for login. A blank username uses WN when supplied. New accounts are active immediately.':assign?'Verify the Sales Master record before changing the report link. This changes access to commission records and ends existing sessions. A WN-only username will also change. Account status stays the same.':a==='reset'?'This ends all sessions for this user and keeps their account status unchanged.':a==='activate'?'Allow this user to sign in again?':'End all sessions and block sign-in? Their reports will be kept.'}</p>
  ${pass?field('New password','password','','password')+field('Confirm password','repeat','','password')+'<p class="small muted">Use at least 6 characters and at most 72 UTF-8 bytes. Share the password privately.</p>':''}
@@ -2804,7 +2804,7 @@ function directoryDialog(el){
  if(edit)items.username.oninput=()=>{$('#rename-pw').hidden=items.username.value.trim().toLowerCase()===u.username};
  if(create)items.role.onchange=()=>{
   const admin=items.role.value==='admin';
-  items.employeeNo.disabled=admin;items.employeeNo.parentElement.hidden=admin;items.wn.disabled=admin;items.wn.parentElement.style.display=admin?'none':'block';items.username.required=admin;
+  items.employeeNo.required=!admin;items.employeeNo.disabled=admin;items.employeeNo.parentElement.hidden=admin;items.wn.disabled=admin;items.wn.parentElement.style.display=admin?'none':'block';items.username.required=admin;
   $('#directory-tip').textContent=admin?'Administrators can view all figures and manage all accounts. A username is required.':'For a sales user, enter the Employee ID shown in Sales Master. Enter the actual WN for login. A blank username uses WN when supplied. New accounts are active immediately.';
  };
  form.onsubmit=async e=>{
