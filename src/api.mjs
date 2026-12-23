@@ -175,7 +175,13 @@ async function account(tx,u,a,expected,p){
  let login=clean(p.username).toLowerCase(),name=clean(p.name),wn=clean(p.wn).toUpperCase(),kind=target?.role||p.role,verifier;
  const id=action==='create'?crypto.randomUUID():target.id;
  const supplied=Object.hasOwn(p,'employeeNo')&&['create','edit'].includes(action);
- const number=supplied?clean(p.employeeNo):'';
+ const number=supplied?String(p.employeeNo??'').trim().toUpperCase():'';
+ if(kind==='sales'&&(action==='create'||supplied)&&!/^WN[0-9]{8}$/.test(number))err('Use WN followed by exactly eight digits.');
+ if(action==='edit'&&number&&login===target.username){
+  const prior=await first(tx,'SELECT employee_no FROM employee_logins WHERE user_id=?',[id]);
+  if(login===prior?.employee_no?.toLowerCase()||login===target.wn?.toLowerCase())login=number.toLowerCase();
+ }
+ if(number&&/^wn[0-9]{8}$/.test(login)&&login!==number.toLowerCase())err('A WN used as username must match the employee WN.');
  if(bulk){
   if(kind!=='sales'||!number||!name||!clean(p.unit))err('Name, Sales Unit and WN Number are required.');
   const match=await first(tx,'SELECT id FROM sales_master WHERE identity_key=?',[masterKey(name,p.unit)]);
@@ -188,7 +194,7 @@ async function account(tx,u,a,expected,p){
  }
  if(action==='create'&&!login&&number)login=number.toLowerCase();
  if(['create','edit'].includes(action)&&await first(tx,'SELECT user_id FROM employee_logins WHERE user_id<>? AND (employee_no=? OR employee_no=?)',[id,login,number]))err('Username or WN Number already in use');
- if(['create','assign','reset'].includes(action)||(action==='edit'&&login!==target.username)){if(!validPassword(p.password))err('Use a valid password of at least 6 characters.');verifier=await makeVerifier(p.password);}
+ if(['create','assign','reset'].includes(action)||(action==='edit'&&clean(p.username).toLowerCase()!==target.username)){if(!validPassword(p.password))err('Use a valid password of at least 6 characters.');verifier=await makeVerifier(p.password);}
  if(['create','assign'].includes(action)){
   if(kind==='sales'){
    if(!employeeId(wn)||!await first(tx,'SELECT id FROM sales_master WHERE id=?',[wn]))err('Choose the Employee ID from Sales Master.');
