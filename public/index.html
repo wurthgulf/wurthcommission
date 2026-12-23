@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-JUNMNHRNy+Glhp5I6plwbY/PgjG5vYXouiSacTwra0s='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-7/85T25Y88H6V8UCRedieeZIT0Kk1lAad/cfMn2pCUM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -1332,7 +1332,7 @@ const endpoint=location.origin;
 let baseline={},expiresAt=0;
 async function requestSB(path,obj){
  let response;
- try { response=await fetch('/api/commission',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',redirect:'error',cache:'no-store',body:JSON.stringify(obj),signal:AbortSignal.timeout(90000)}); }
+ try { response=await fetch((location.origin==='https://wurthgulf.github.io'?'https://wurth-commission.wurthgulf-it-team.workers.dev':'')+'/api/commission',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',redirect:'error',cache:'no-store',body:JSON.stringify(obj),signal:AbortSignal.timeout(90000)}); }
  catch {throw Error('Cannot reach Cloudflare Worker. Check the deployment and network.')}
  const r=await response.json().catch(()=>null);
  if(!response.ok){if(response.status===401)throw Error('Session expired or account changed. Sign in again.');throw Error(r?.message||'Worker rejected the request. Check configuration.')}
@@ -1747,7 +1747,7 @@ const SPECS = {
     {k:'sales',label:'Turnover MTD',req:true,syn:['turnovermtd','turnover','salesmtd']},
     {k:'salesMtdTarget',label:'Sales Target MTD',req:true,syn:['salestargetmtd','mtdsalestarget']},
     {k:'std',label:'Collection Actual',req:true,syn:['collectionactual','collectedamount']},
-    {k:'collectionMtdTarget',label:'Collection Target',req:true,syn:['collectiontarget','collectiontargetmtd']},
+    {k:'collectionMtdTarget',label:'Collection Target MTD',req:true,syn:['collectiontarget','collectiontargetmtd']},
     {k:'mbc',label:'MBC',req:true,syn:['mbc']},
     {k:'cb',label:'CB',req:true,syn:['cb']},
     {k:'lines',label:'Avg. Lines per Day',req:true,syn:['avglinesperday','averagelinesperday']}]},
@@ -2817,7 +2817,7 @@ function templateRows(type) {
   if (type === 'matrix') return matrixToRows(matrixFor((Number($('#up-year').value) || new Date().getFullYear()) + '-01', null, $('#up-group').value.trim()));
   if(type==='master')return [['Name','Sales Unit','Area Manager','Division Manager']];
   if(type==='targets'){const t=S.targets[$('#up-month').value]||{};return [['Name','Sales Unit','Monthly Sales Target','Collection','CB','MBC','Lines','Total Billing Days'],...masterRows().map(x=>{const r=t[x.id]||{};return [x.name,x.unit,r.sales??'',r.collection??'',r.cb??'',r.mbc??'',r.lines??'',r.billingTotal??'']})];}
-  if(type==='daily')return [['Name','Sales Unit','No. of Billing Day','Turnover MTD','Sales Target MTD','Collection Actual','Collection Target','MBC','CB','Avg. Lines per Day'],...masterRows().map(x=>[x.name,x.unit,'','','','','','','',''])];
+  if(type==='daily')return [['Name','Sales Unit','No. of Billing Day','Turnover MTD','Sales Target MTD','Collection Actual','Collection Target MTD','MBC','CB','Avg. Lines per Day'],...masterRows().map(x=>[x.name,x.unit,'','','','','','','',''])];
   if(type==='recovery')return [['WN Number','Customer Number','Customer Name','Outstanding Amount','Days Overdue']];
   if (type === 'customers') return [['WN Number', 'Customer Number', 'Customer Name', 'Turnover this month', 'Turnover last month']];
 return [];
