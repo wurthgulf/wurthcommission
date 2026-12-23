@@ -13,7 +13,10 @@ const q=(db,sql,args=[])=>db.execute({sql,args});
 const rows=async(db,sql,args=[])=>Array.from((await q(db,sql,args)).rows,r=>({...r}));
 const first=async(...args)=>(await rows(...args))[0];
 function exactVersion(a,other){return Number(a.rev)+'/'+Number(other)}
-function publicUser(r){return {id:r.id,username:r.username,name:r.name,role:r.role,empId:r.wn||'',active:!!r.active,team:r.team,division:r.division,plan:r.plan_group,joined:r.joined,left:r.left_on}}
+async function ensureLogins(tx){
+ await q(tx,'CREATE TABLE IF NOT EXISTS employee_logins (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, employee_no TEXT UNIQUE NOT NULL COLLATE NOCASE)');
+}
+function publicUser(r){return {id:r.id,username:r.username,name:r.name,role:r.role,empId:r.wn||'',employeeNo:r.employee_no||'',active:!!r.active,team:r.team,division:r.division,plan:r.plan_group,joined:r.joined,left:r.left_on}}
 function masterRow(r){return {id:r.id,name:r.name,unit:r.sales_unit,area:r.area_manager,divisionManager:r.division_manager}}
 const one=(o,k)=>o&&Object.hasOwn(o,k)?{[k]:o[k]}:{};
 const mine=(a,key,id,common=false)=>(Array.isArray(a)?a:[]).filter(x=>x?.[key]===id||(common&&!x?.[key]));
@@ -46,7 +49,8 @@ async function login(db,op,p,ip){
  try{
   const ipState=await first(tx,'SELECT * FROM login_throttle WHERE key=?',[key]);
   if(ipState?.until_at>now){await tx.commit();return DENIED;}
-  const us=await rows(tx,'SELECT * FROM users WHERE username=? COLLATE NOCASE OR wn=? COLLATE NOCASE',[ident,ident]);
+  await ensureLogins(tx);
+  const us=await rows(tx,'SELECT u.*,e.employee_no FROM users u LEFT JOIN employee_logins e ON e.user_id=u.id WHERE u.username=? COLLATE NOCASE OR e.employee_no=? COLLATE NOCASE OR (e.user_id IS NULL AND u.wn=? COLLATE NOCASE)',[ident,ident,ident]);
   const u=us.length===1?us[0]:null;
   if(!u||!u.active||u.blocked_until>now||!await verifyPassword(pw,u.verifier)){
    const n=(Number(ipState?.failures||0)+1)%5;
@@ -58,7 +62,7 @@ async function login(db,op,p,ip){
   await q(tx,'DELETE FROM login_throttle WHERE key=?',[key]);
   await q(tx,'UPDATE users SET failures=0,blocked_until=0 WHERE id=?',[u.id]);
   const remembered=op==='remember_login',expires=now+(remembered?30*86400000:3600000),token=randomHex(32);
-  const h=await q(tx,'INSERT INTO login_history(person,name,username,wn,started,expires,device,remembered) VALUES(?,?,?,?,?,?,?,?)',[u.id,u.name,u.username,u.wn,now,expires,clean(p.device).slice(0,150)||'Unknown device',Number(remembered)]);
+  const h=await q(tx,'INSERT INTO login_history(person,name,username,wn,started,expires,device,remembered) VALUES(?,?,?,?,?,?,?,?)',[u.id,u.name,u.username,u.employee_no||u.wn,now,expires,clean(p.device).slice(0,150)||'Unknown device',Number(remembered)]);
   await q(tx,'INSERT INTO sessions(digest,person,expires,seen_at,history_id) VALUES(?,?,?,?,?)',[await digest(token),u.id,expires,now,Number(h.lastInsertRowid)]);
   await tx.commit();return {token,remembered};
  }finally{tx.close()}
@@ -105,7 +109,8 @@ async function load(tx,u,a){
  const shared=parse(a.app),state=admin?shared:{...scopeApp(shared,u.wn),...parse(p?.payload)};
  const suffix=admin?'':' WHERE wn=?',args=admin?[]:[u.wn];
  // Never include hashes, tokens, other consultants' records or master information for a sales login.
- state.users=(await rows(tx,'SELECT id,username,name,role,wn,active,team,division,plan_group,joined,left_on FROM users'+(admin?'':' WHERE id=?')+' ORDER BY username',admin?[]:[u.id])).map(publicUser);
+ await ensureLogins(tx);
+ state.users=(await rows(tx,'SELECT id,(SELECT employee_no FROM employee_logins WHERE user_id=users.id) AS employee_no,username,name,role,wn,active,team,division,plan_group,joined,left_on FROM users'+(admin?'':' WHERE id=?')+' ORDER BY username',admin?[]:[u.id])).map(publicUser);
  const master=await rows(tx,'SELECT id,name,sales_unit,area_manager,division_manager FROM sales_master'+(admin?'':' WHERE id=?'),args);
  state.master=Object.fromEntries(master.map(r=>[r.id,masterRow(r)]));
  return {version:exactVersion(a,admin?a.inbox_rev:p?.rev||0),uid:u.id,plan:parse(a.plan),state,
@@ -162,10 +167,27 @@ async function save(tx,u,a,expected,p){
 }
 async function account(tx,u,a,expected,p){
  requireAdmin(u);if(expected!==exactVersion(a,a.inbox_rev))err('Newer data is available. Refresh.',409);
- const action=p.action,allowed=['create','edit','assign','reset','activate','deactivate'];if(!allowed.includes(action))err('Invalid user action');
+ await ensureLogins(tx);
+ const bulk=p.action==='bulk_create';
+ const action=bulk?'create':p.action,allowed=['create','edit','assign','reset','activate','deactivate'];if(!allowed.includes(action))err('Invalid user action');
  let target=action==='create'?null:await first(tx,'SELECT * FROM users WHERE id=?',[p.id]);
  if(action!=='create'&&!target)err('User does not exist');if(target?.id===u.id&&!['edit','reset'].includes(action))err('Cannot change your own access');
  let login=clean(p.username).toLowerCase(),name=clean(p.name),wn=clean(p.wn).toUpperCase(),kind=target?.role||p.role,verifier;
+ const id=action==='create'?crypto.randomUUID():target.id;
+ const supplied=Object.hasOwn(p,'employeeNo')&&['create','edit'].includes(action);
+ const number=supplied?clean(p.employeeNo):'';
+ if(bulk){
+  if(kind!=='sales'||!number||!name||!clean(p.unit))err('Name, Sales Unit and WN Number are required.');
+  const match=await first(tx,'SELECT id FROM sales_master WHERE identity_key=?',[masterKey(name,p.unit)]);
+  if(!match)err('Name and Sales Unit not found in Sales Master.');
+  wn=match.id;
+ }
+ if(number){
+  if(kind!=='sales'||! /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/.test(number)||employeeId(number.toUpperCase())||!username(number.toLowerCase()))err('Invalid WN Number');
+  if(await first(tx,'SELECT id FROM users WHERE id<>? AND (username=? COLLATE NOCASE OR wn=? COLLATE NOCASE)',[id,number,number]))err('WN Number already in use');
+ }
+ if(action==='create'&&!login&&number)login=number.toLowerCase();
+ if(['create','edit'].includes(action)&&await first(tx,'SELECT user_id FROM employee_logins WHERE user_id<>? AND (employee_no=? OR employee_no=?)',[id,login,number]))err('Username or WN Number already in use');
  if(['create','assign','reset'].includes(action)||(action==='edit'&&login!==target.username)){if(!validPassword(p.password))err('Use a valid password of at least 6 characters.');verifier=await makeVerifier(p.password);}
  if(['create','assign'].includes(action)){
   if(kind==='sales'){
@@ -179,7 +201,7 @@ async function account(tx,u,a,expected,p){
  const collision=async(login,wn,ignore)=>await first(tx,'SELECT id FROM users WHERE id<>? AND (username=? COLLATE NOCASE OR wn=? COLLATE NOCASE OR (? IS NOT NULL AND username=? COLLATE NOCASE) OR wn=? COLLATE NOCASE)',[ignore||'',login,wn,wn,wn,login]);
  if(action==='create'){
   if(await collision(login,wn||null,null))err('Username or employee ID already in use');
-  await q(tx,'INSERT INTO users(id,username,name,role,wn,verifier) VALUES(?,?,?,?,?,?)',[crypto.randomUUID(),login,name,kind,wn||null,verifier]);
+  await q(tx,'INSERT INTO users(id,username,name,role,wn,verifier) VALUES(?,?,?,?,?,?)',[id,login,name,kind,wn||null,verifier]);
  }else if(action==='edit'){
   if(await collision(login,target.wn,target.id))err('Username or employee ID already in use');
   if((p.joined&&!date(p.joined))||(p.left&&!date(p.left))||(p.joined&&p.left&&p.left<p.joined))err('Invalid employment dates');
@@ -195,11 +217,20 @@ async function account(tx,u,a,expected,p){
  }else{
   await q(tx,'UPDATE users SET active=? WHERE id=?',[Number(action==='activate'),target.id]);if(action==='deactivate')await revoke(tx,target.id,'Deactivated');
  }
+ if(supplied&&kind==='sales'){
+  const prior=await first(tx,'SELECT employee_no FROM employee_logins WHERE user_id=?',[id]);
+  if(prior&&!number)err('Enter the employee WN Number.');
+  if(number&&number!==prior?.employee_no){
+   await q(tx,'INSERT INTO employee_logins(user_id,employee_no) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET employee_no=excluded.employee_no',[id,number]);
+   if(action==='edit')await revoke(tx,id,'WN updated');
+  }
+ }
  await q(tx,'UPDATE shared SET rev=rev+1 WHERE singleton=1');return {ok:true,signout:target?.id===u.id&&!!verifier};
 }
 async function activity(tx,u){
+ await ensureLogins(tx);
  requireAdmin(u);const now=Date.now();
- const r=await rows(tx,`SELECT u.id,u.name,u.username,u.wn,u.active,
+ const r=await rows(tx,`SELECT u.id,u.name,u.username,coalesce((SELECT employee_no FROM employee_logins WHERE user_id=u.id),u.wn) AS wn,u.active,
  (SELECT MAX(started) FROM login_history h WHERE h.person=u.id) AS lastLogin,
  (SELECT COUNT(*) FROM sessions s WHERE s.person=u.id AND s.expires>?) AS sessions,
  (SELECT COUNT(*) FROM sessions s JOIN login_history h ON s.history_id=h.id WHERE s.person=u.id AND s.expires>? AND h.remembered=1) AS remembered,
