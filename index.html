@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-7/85T25Y88H6V8UCRedieeZIT0Kk1lAad/cfMn2pCUM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-6N1Gb1pl4dnYd8tLrQKtih74BJBHYpWkxxWlL+6yIa4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -44,6 +44,21 @@ button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.rc,.rcGrid{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.rc{max-width:1140px;margin:auto;font:13px/1.55 Arial,sans-serif;color:#475569;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rcGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.rc section{padding:clamp(14px,2vw,24px);border:1px solid #dfe3e8;border-radius:14px;background:white;box-shadow:0 3px 10px #132a4006;min-width:0}
+.rc strong,.rc b,.rcBig{color:#172330}.rc strong{font-size:16px}.rc .rcBig{font-size:clamp(23px,3vw,32px);font-weight:800;margin-top:12px;line-height:1.25}
+.rcRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:3px 0}.rcRow b{text-align:right}
+.rcBadge,.rcKey{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.rcBadge{display:inline-block;border-radius:15px;padding:4px 9px;background:#fff1f1;color:#a20a17}
+.rcKey{border-top:1px solid #e3e6eb;margin:13px 0 4px;padding-top:11px}
+.rcTrack{height:7px;background:#e9edf0;border-radius:8px;margin:12px 0}.rcTrack div{background:var(--rc);height:100%;border-radius:8px}
+.rc .rcGap{font-size:21px}.rcTip{color:#006447;font-weight:600;margin-top:4px}
+.rcAction{margin-top:9px;padding:10px 14px;background:#f6f7f9;border-left:3px solid #bb0915;border-radius:4px}.rc .rcEnd{text-align:center;background:#fff8f7}
+.stPresets [aria-pressed=true]{background:#ab0814!important;color:white!important}
+.rc{container-type:inline-size}
+@container (min-width:660px){.rcGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <style>
 #roster{container-type:inline-size}
@@ -1856,6 +1871,7 @@ let calcIn = null, pending = null, simM = null, simFor = null;
 function ctxEmp() { const u = me(); return sess.viewAs || (u && u.role === 'sales' ? u.empId : null); }
 function allowed(v) {
   const u = me(); if (!u || !VIEWS[v]) return false;
+  if(u.role==='sales'&&layoutNow().recommend&&!['dash','account'].includes(v))return false;
   if(u.role==='sales'&&Object.hasOwn(layoutPages,v)&&!showTile(v))return false;
   if (v === 'dash') return u.role === 'sales' || !!sess.viewAs;
   if (v === 'board') return u.role !== 'sales';
@@ -1911,7 +1927,7 @@ function render() {
 
 function topHTML() {
   const snap = latestSnap(sess.ym), ms = months(), u = me();
-  const title = sess.view === 'dash' ? (sess.focus && FOCUS[sess.focus] ? FOCUS[sess.focus].name + (sess.viewAs ? ': ' + nameOf(sess.ym, sess.viewAs) : '') : sess.viewAs ? nameOf(sess.ym, sess.viewAs) : 'Hello, ' + u.name.split(' ')[0]) : VIEWS[sess.view].label;
+  const title = sess.view==='dash'&&layoutNow().recommend?'MTD performance':sess.view === 'dash' ? (sess.focus && FOCUS[sess.focus] ? FOCUS[sess.focus].name + (sess.viewAs ? ': ' + nameOf(sess.ym, sess.viewAs) : '') : sess.viewAs ? nameOf(sess.ym, sess.viewAs) : 'Hello, ' + u.name.split(' ')[0]) : VIEWS[sess.view].label;
   const dated = ['layout','executive','costs','campaigns','performance','earn','tasks','challenges','dash', 'team', 'board', 'plan', 'calc', 'sim'].includes(sess.view);
   const sel = dated && ms.length ? `<select class="input" id="month-sel" data-on="month" aria-label="Month">${ms.map(m => `<option value="${m}"${m === sess.ym ? ' selected' : ''}>${esc(ymLabel(m))}</option>`).join('')}</select>` : '';
   const asof = !dated ? '' : (S.closed[sess.ym]?.legacy ? '<span class="chip warn">Closed · unverified</span>' : isClosed(sess.ym) ? '<span class="chip good">Month closed: final</span>' : '') + (snap ? `<span class="chip plain">Figures to ${esc(dLabel(snap.date))}</span>` : `<span class="chip warn">No daily figures for this month</span>`);
@@ -4375,8 +4391,51 @@ function mtdPaceCard(p){
  const metric=(label,actual,target)=>`<div><small>${esc(label)}</small><h3 style="margin:4px 0">${target>0?esc(pct(actual/target*100)):'—'}</h3><span class="small muted">${esc(money(actual))} / ${esc(money(target||0))}</span></div>`;
  return `<section class="card" style="margin-bottom:14px"><div class="card-head"><h3>Month-to-date progress</h3><span class="small muted">Billing day ${p.wd.elapsed} of ${p.wd.total}</span></div><div class="grid g2">${metric('Sales pace',i.sales,st)}${metric('Collection pace',i.std+i.cod,ct)}</div><p class="small muted">Pace uses the daily target columns. Commission is calculated against the full monthly targets.</p></section>`;
 }
+function recSample(){
+ return {sample:true,hasData:true,inp:{sales:76318,std:50000,cod:0,cb:1,mbc:35,lines:5},tg:{sales:78678,collection:55555.56},wd:{elapsed:15,total:22,left:7},m:defaultMatrix(2027)};
+}
+function recDashboard(ym,id,p){
+ const {inp:i,wd:w,m,sample}=p, t=sample||isClosed(ym)?p.tg:(S.targets[ym]?.[id]||p.tg);
+ const master=sample?{unit:'Dubai Sales Area'}:masterById(id)||{};
+ const first=sample?'Ahmed':nameOf(ym,id).trim().split(/\s+/)[0],hour=new Date().getHours();
+ const closed=!sample&&(isClosed(ym)||w.left===0&&w.elapsed>0),pending=!sample&&(p.stale||!closed&&!completeDay(ym,id,p.asOf));
+ const active=!closed&&!pending;
+ const num=x=>Number(x.toFixed(2)).toLocaleString('en-US',{maximumFractionDigits:2}),cash=x=>'AED '+num(x),sign=x=>x>0?'+'+num(x):num(x);
+ const row=(l,r)=>'<div class="rcRow"><span>'+l+'</span><b>'+r+'</b></div>';
+ const bar=x=>'<div class="rcTrack" aria-hidden="true"><div style="width:'+Math.max(0,Math.min(100,x))+'%"></div></div>';
+ const label=x=>x>=120?'Outstanding':x>=105?'Great performance':x>=100?'Target achieved':x>=90?'Almost there':x>=70?'Keep pushing':'Needs attention';
+ const card=(color,title,badge,value,desc,progress,details,key,gap,tip)=>'<section style="--rc:'+color+'">'+row('<strong>'+title+'</strong>','<span class="rcBadge">'+badge+'</span>')+'<div class="rcBig">'+value+'</div>'+desc+bar(progress)+details+'<div class="rcKey">'+key+'</div><strong class="rcGap">'+gap+'</strong><div class="rcTip">'+tip+'</div></section>';
+ const actions=[],add=(name,text,priority)=>actions.push({name,text,priority});
+ const next=(tiers,x,target)=>[...tiers,...(target>0?[{min:target}]:[])].filter(b=>b.min!=null&&(b.min>x+1e-9||b.incl===false&&Math.abs(b.min-x)<1e-9)).sort((a,b)=>a.min-b.min)[0];
+ const salesPct=t.sales>0?100*i.sales/t.sales:null,gate=m.lines.gateStf;
+ function financial(sales){
+  const title=sales?'Sales achievement':'Collection performance',amt=sales?i.sales:i.std+i.cod,goal=sales?t.sales:t.collection;
+  const pct=goal>0?100*amt/goal:null,b=pct==null?null:next(sales?m.sales.stf:m.collection.tiers,pct,100);
+  const threshold=b?(b.incl===false?'above ':'')+num(b.min)+'%':'';
+  const gap=b?Math.max(0,((b.incl===false?Math.floor(goal*b.min+1e-7)+1:Math.round(goal*b.min))-Math.round(amt*100))/100):0;
+  const tip=b?(sales?'Generate ':'Collect ')+cash(gap)+' more to finish '+(b.incl===false?'above ':'at ')+num(b.min)+'% of target.':pct==null?'Ask your manager to confirm the monthly target.':'All milestones reached. Keep it up!';
+  add(sales?'Sales':'Collection',tip,pct==null?5:!b?9:sales&&pct<gate?-1:pct/100);
+  return card(sales?'#c30b16':'#d29b00',title,pct==null?'Target pending':label(pct),pct==null?'—':pct.toFixed(1)+'%','MTD achievement against monthly target',pct||0,row(sales?'MTD sales':'MTD collection',cash(amt))+row(sales?'Monthly sales target':'Monthly collection target',goal>0?cash(goal):'—'),b?'Gap to next milestone · '+threshold:'Monthly progress',b?cash(gap):pct==null?'Target pending':'Goal reached',active&&b&&w.left>0?cash(Math.ceil(gap*100/w.left)/100)+' per remaining billing day':active?tip:'');
+ }
+ const cb=next(m.customer.cb,i.cb,t.cb)?.min,mb=next(m.customer.mbc,i.mbc,t.mbc)?.min,line=next(m.lines.tiers,i.lines,t.lines)?.min;
+ const customer=[mb!=null?'Activate '+num(mb-i.mbc)+' more buying customers.':'',cb!=null?'Grow customer balance from '+sign(i.cb)+' to '+sign(cb)+'.':''].filter(Boolean).join(' ')||'Maintain your customer base.';
+ const needed=line!=null&&w.left>0&&w.total>0?Math.ceil((line*w.total-i.lines*w.elapsed)/w.left*100-1e-7)/100:null;
+ const productivity=line==null?'Maintain your current pace.':'Raise the monthly average from '+num(i.lines)+' to '+num(line)+' lines per day.';
+ add('Customer growth',customer,mb?i.mbc/mb:cb!=null?0.99:9);
+ add('Productivity',productivity,line?i.lines/line:9);
+ const head='<section>'+row('SALES PERFORMANCE PORTAL',esc(ymLabel(ym)))+'<div class="rcBig">Good '+(hour<12?'morning':hour<18?'afternoon':'evening')+', '+esc(first)+' 👋</div>'+esc(['Sales consultant',master.unit,master.area?'Area manager · '+master.area:''].filter(Boolean).join(' · '))+'<div class="rcKey">'+(sample?'Sample data · Preview only':p.hasData?'Figures through '+esc(dLabel(p.asOf)):'Awaiting daily figures')+(closed?' · Month ended':pending&&p.hasData?' · Earlier or incomplete figures':'')+'</div></section>';
+ if(!p.hasData)return '<div class="rc">'+head+'<section>There are no daily figures for this month. Choose another reporting month or check with your manager.</section></div>';
+ const cards=financial(true)+financial(false)+
+ card('#e47b25','Customer development',i.cb>0?'Growing':i.cb<0?'Recover customers':'Steady',sign(i.cb)+' CB','Customer balance',cb>0?100*i.cb/cb:i.cb>=0?100:0,row('Current CB',sign(i.cb))+row('Next CB milestone',cb!=null?sign(cb):'Reached'),'Monthly buying customers',num(i.mbc)+(mb?' / '+num(mb):' · top milestone')+bar(mb?100*i.mbc/mb:100),active?customer:'')+
+ card('#009683','Lines per day',line?'Keep pushing':'Goal reached',i.lines.toFixed(1),'Average invoiced lines per billing day',line?100*i.lines/line:100,row('Next milestone',line?num(line)+' lines/day':'Reached')+row('Billing days left',w.left??'—')+(active&&needed!=null?row('Required average from now',num(needed)+' lines/day'):''),'Daily productivity gap',line?'+'+num(line-i.lines)+' lines/day':'Goal reached',gate>0?'Sales rule · At least '+num(gate)+'% of monthly sales target '+(salesPct==null?'(target pending)':salesPct>=gate?'✓':'(not yet reached)'):'');
+ const plan=active?'<section><strong>Your action plan</strong><div>Sales below the productivity threshold comes first, then the largest relative gaps.</div>'+actions.sort((a,b)=>a.priority-b.priority).map((a,j)=>'<div class="rcAction"><b>0'+(j+1)+' · '+a.name+'</b><br>'+a.text+'</div>').join('')+'</section>':'<section>'+(closed?'Month complete. Review your results above.':'The action plan will resume when complete daily figures are available.')+'</section>';
+ const summary=row('Month to date', 'Sales '+(salesPct==null?'—':salesPct.toFixed(1)+'%')+' · Collection '+(t.collection>0?((i.std+i.cod)*100/t.collection).toFixed(1)+'%':'—')+' · '+num(i.mbc)+' buyers · '+num(i.lines)+' lines/day');
+ return '<div class="rc">'+head.replace('</section>',summary+'</section>')+'<div class="rcGrid">'+cards+'</div>'+plan+'<section class="rcEnd"><strong>Every customer counts. Every order matters.</strong><br>One more call, one more visit, one more opportunity.</section><small>The figures displayed in this portal represent Month-to-Date performance against assigned targets and are provided for performance tracking and motivation purposes only. They do not represent confirmed or earned commission, bonus, or incentive amounts. Final incentive eligibility and calculations are subject to month-end validation, applicable company policies, credit notes, quality checks, and management approval.</small></div>';
+}
+
 function viewDash() {
   const id = ctxEmp(), ym = sess.ym; rankCache = null; teamCache = null; celebrate = null;
+  if(id&&layoutNow().recommend)return recDashboard(ym,id,person(ym,id));
   if (id && sess.focus && FOCUS[sess.focus]) return viewFocus();
   if (!id) return empty('No WN number is linked to this sign-in', 'Ask your administrator to add your WN number to your user, so your targets and figures can be matched to you.');
   const p = person(ym, id), { res, wd, tg, inp } = p;
@@ -5714,6 +5773,7 @@ const studioKeys=studioSections.map(x=>x[0]);
 const studioFlags=Object.assign({},...studioSections.map(x=>x[2]),layoutTools,layoutPages);
 const studioNew=['message','pace','buyers','debts','calls','mix','atgoal','records','streaks','badges'];
 function studioDefaults(mode='standard'){
+ if(mode==='recommend'){const v=studioDefaults();v.recommend=true;for(const k in v.flags)v.flags[k]=['dash','account'].includes(k);return v;}
  const hidden=mode==='simple'?['estimate','select','campaign','alert','level','change','journey','recap','buyers','debts','calls','mix','atgoal','records','streaks','badges','message']:mode==='field'?['message','records','streaks','badges','recap','mix','atgoal']:mode==='reward'?['message','debts','calls','buyers']:studioNew;
  const order=mode==='field'?['pace','follow','summary','offers']:mode==='reward'?['summary','offers','wins','mix']:[];
  return {flags:Object.fromEntries(Object.keys(studioFlags).map(k=>[k,k==='account'||!hidden.includes(k)])),order:[...new Set([...order,...studioKeys])],note:''};
@@ -5721,6 +5781,7 @@ function studioDefaults(mode='standard'){
 function cleanLayout(x){
  const v=studioDefaults();
  if(!x)return v;
+ if(x.recommend===true)return studioDefaults('recommend');
  for(const k of Object.keys(studioFlags))if(typeof x.flags?.[k]==='boolean')v.flags[k]=x.flags[k];
  if(Array.isArray(x.order))v.order=[...new Set([...x.order.filter(k=>studioKeys.includes(k)),...studioKeys])];
  v.flags.account=true;v.note=String(x.note||'').slice(0,180);return v;
@@ -5735,8 +5796,8 @@ function studioConfig(){
  const ids=people(sess.ym);if(!ids.includes(studioPerson))studioPerson=ids.find(id=>person(sess.ym,id).hasData)||ids[0]||'';
  const act=(a,label,cls='')=>`<button class="btn btn-sm ${cls}" type="button" data-act="studio" data-op="${a}">${label}</button>`;
  return `<div class="studio"><section class="card stBar"><div><h3>Consultant dashboard</h3><p class="muted">Save the layout to Turso.</p></div><div class="row">${act('discard','Discard edits')}${act('apply','Save layout','btn-primary')}</div></section>
- <div class="stCols"><div class="card stPicker"><h3>Consultant menu</h3><p class="small muted">Choose desktop and mobile pages. The first visible page opens at sign-in.</p>${studioSwitches(layoutPages)}<hr><h3>Toolbar</h3>${studioSwitches(layoutTools)}<hr><h3>Start with a layout</h3><div class="stPresets">${[['standard','Default'],['simple','Essentials'],['field','Field sales'],['reward','Motivation']].map(([id,l])=>act(id,l)).join('')}</div>
- <p class="muted small">Presets change home tiles and order. Menu choices stay as selected. Expand a section to choose tiles. Use the arrows to move sections.</p>
+ <div class="stCols"><div class="card stPicker"><h3>Consultant menu</h3><p class="small muted">Choose desktop and mobile pages. The first visible page opens at sign-in.</p>${studioSwitches(layoutPages)}<hr><h3>Toolbar</h3>${studioSwitches(layoutTools)}<hr><h3>Start with a layout</h3><div class="stPresets">${[['standard','Default'],['simple','Essentials'],['field','Field sales'],['reward','Motivation'],['recommend','Recommend-1']].map(([id,l])=>act(id,l)).join('')}</div>
+ <p class="muted small">Recommend-1 uses a fixed performance view with My dashboard and My account. Switching away restores the default menu. Other presets change home tiles and order. Expand a section to choose tiles. Use the arrows to move sections.</p>
  <div id="sectionChoices">${sectionChoices()}</div>
 
  <p class="small muted">These are display preferences. Hidden home metrics can still appear in reports and the assistant.</p></div>
@@ -5755,6 +5816,7 @@ function sectionChoices(){
  }).join('');
 }
 function studioCheck(){
+ if(studioDraft.recommend)return '';
  const f=studioDraft.flags;
  if(!Object.keys(layoutPages).some(k=>f[k]))return 'Keep at least one consultant page visible.';
  if(!f.dash)return '';
@@ -5771,13 +5833,17 @@ function updateStudio(){
  $('[data-op=apply]').disabled=!!problem;
  for(const [id,,fields] of studioSections)$('[data-count="'+id+'"]').textContent=Object.keys(fields).filter(k=>d.flags[k]).length+'/'+Object.keys(fields).length;
  for(const k of ['star','select'])$('[data-switch="'+k+'"]').disabled=!keys4.some(k=>d.flags[k]);
+ $('#sectionChoices').hidden=!!d.recommend;
+ $('[data-op=recommend]').setAttribute('aria-pressed',String(!!d.recommend));
+ for(const k of [...Object.keys(layoutPages),...Object.keys(layoutTools)])$('[data-switch="'+k+'"]').disabled=!!d.recommend||k==='account';
  const frame=$('#studioFrame'),ym=sess.ym,id=studioPerson;
  frame.style.maxWidth=studioPhone?'390px':'100%';
  const old=sess;let body='';
  try{
  studioPreview=true;
  const user=id&&userByEmp(id);sess={...old,uid:user?.id||old.uid,view:'dash',viewAs:user?null:id,focus:null,full3:false,picks4:{},pickKey:''};
- if(!id)body=empty('No consultant records','Select a month with data for a preview.');
+ if(d.recommend){const p=id&&person(ym,id);body=recDashboard(ym,id,p?.hasData?p:recSample())}
+ else if(!id)body=empty('No consultant records','Select a month with data for a preview.');
  else{
  const p=person(ym,id),done=isClosed(ym)||!p.wd.left||!p.hasData;
  body=`<h2>Hello, ${esc(nameOf(ym,id).split(' ')[0])}</h2><div class="row" style="margin-bottom:12px">${[...Object.keys(layoutPages).filter(k=>d.flags[k]).map(k=>layoutPages[k]),...Object.keys(layoutTools).filter(k=>d.flags[k]).map(k=>({ai:'Ask AI',bell:'Alerts',docs:'Options'})[k])].map(t=>'<span class="chip plain">'+t+'</span>').join('')}</div>`+(!d.flags.dash?panel('My dashboard is hidden',wcNote('Consultants will open '+layoutPages[firstPage8()]+' first.')):p.hasTarget||p.hasData?home4(ym,id,p,done,S.notes[id]||[],done?null:recapInfo(ym,id,p)):empty('No figures','Choose another month.'));
@@ -5804,9 +5870,10 @@ return;
  if(i<0||n<0||n>=studioKeys.length)return;
  studioDraft.order.splice(i,1);studioDraft.order.splice(n,0,key);
  }else if(op==='discard'){studioDraft=layoutNow()}
+ else if(op==='recommend'){studioDraft=studioDefaults(op)}
  else if(['standard','simple','field','reward'].includes(op)){
  const next=studioDefaults(op);
- for(const k of [...Object.keys(layoutTools),...Object.keys(layoutPages)])next.flags[k]=studioDraft.flags[k];
+ if(!studioDraft.recommend)for(const k of [...Object.keys(layoutTools),...Object.keys(layoutPages)])next.flags[k]=studioDraft.flags[k];
  next.note=studioDraft.note;studioDraft=next;
  }else return;
  $('#sectionChoices').innerHTML=sectionChoices();
