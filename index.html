@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-n1Rb6zHf69C9cRlCIV/VJJRl0ro5djwxJHE4MBwPccc='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-ES4xS826j0cBsaEA1aX5XLkgAVxfE/XU82Mv/ga3dHA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -79,6 +79,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 .rcAction:first-child span{background:#bf1020;color:white}
 .rc .rcEnd{text-align:center;padding:15px;border:0;background:transparent;box-shadow:none}
 .rc small{font-size:12px;color:#546579}
+.rc .rfBox{border-radius:12px;background:#f4f7fb;padding:16px}
+.rc .rfBox strong{font-size:24px}
+.rfDelta{color:#006751;font-weight:600;margin-top:5px}.rfDelta.rfLow{color:#a53b12}
+.rfNote{font-size:13px;margin-top:12px}
+.rc .rfPlot{min-width:0;border:1px solid #dde5ed;border-radius:13px;padding:13px}
+.rc .rfPlot svg{width:100%;height:auto;display:block;font:12px system-ui;fill:#495c70;margin:8px 0}
+.rfLegend{color:var(--line);font-size:13px;font-weight:650}.rfLegend span{color:#52647a;margin-left:10px}
+.rc .rfPlot summary{cursor:pointer;font-weight:600;color:#234668;padding:8px 0}
+.rc .rfPlot table{width:100%;min-width:0;font-size:12px;border-collapse:collapse}
+.rc .rfPlot :is(td,th){text-align:right;padding:5px 2px;border-bottom:1px solid #e4ebf2;white-space:normal}
 .stPresets [aria-pressed=true]{background:#ab0814!important;color:white!important}
 @container (max-width:740px){.rcGrid,.rcSteps{grid-template-columns:minmax(0,1fr)}.rc .rcHero{flex-direction:column;align-items:start;padding:18px}.rc section{padding:16px}.rcRing div{width:46px;height:46px;font-size:19px}.rcBadge{margin-left:0}.rcTitle{gap:7px}.rcBig{font-size:31px}}
 </style>
@@ -4461,11 +4471,54 @@ function recDashboard(ym,id,p){
  const head='<section class="rcHero"><div><div class="rcKey">My performance · '+esc(ymLabel(ym))+'</div><div class="rcBig">Good '+(hour<12?'morning':hour<18?'afternoon':'evening')+(first?', '+esc(first):'')+'</div>'+esc([master.unit||t.unit||p.a?.unit,master.area?'Area manager · '+master.area:''].filter(Boolean).join(' · '))+'<div class="rcDate">'+(p.hasData?'Figures through '+esc(dLabel(p.asOf)):'Awaiting daily figures')+(closed?' · Month ended':pending&&p.hasData?' · Earlier or incomplete figures':'')+'</div></div>'+days+'</section>';
  if(p.hasData&&!isClosed(ym)&&!completeDay(ym,id,p.asOf))return '<div class="rc">'+head+'<section>Daily figures are incomplete. Upload a complete daily report for this consultant.</section></div>';
  if(!p.hasData)return '<div class="rc">'+head+'<section>There are no daily figures for this month. Choose another reporting month or check with your manager.</section></div>';
+ function outlook(){
+  const history=snapKeys(ym,id).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)&&k<=p.asOf&&k.startsWith(ym+'-'));
+  const can=active&&w.elapsed>0&&w.total>w.elapsed;
+  function forecast(title,value,goal){
+   const estimate=closed?value:Math.round(value*w.total/w.elapsed*100)/100;
+   const delta=goal>0?Math.round((estimate-goal)*100)/100:null;
+   return '<div class="rfBox"><div class="rcKey">'+title+'</div><strong>'+cash(estimate)+'</strong>'+(delta==null?'<div>Monthly target unavailable</div>':'<div class="rfDelta '+(delta<0?'rfLow':'')+'">'+(estimate/goal*100).toFixed(1)+'% of target · '+(delta===0?'On target':cash(Math.abs(delta))+(delta<0?' short':' above'))+'</div>')+'</div>';
+  }
+  const summary='<section><strong>'+(closed?'Month-end results':'Month-end forecast')+'</strong>'+(can||closed?'<div class="rcSteps">'+forecast('Sales',i.sales,t.sales)+forecast('Collection',i.std+i.cod,t.collection)+'</div>'+(can?'<div class="rfNote">Estimate based on the average over '+num(w.elapsed)+' billing days, extended to '+num(w.total)+' days. Actual results may differ.</div>':''):'<div>Waiting for a current report and valid billing days.</div>')+'</section>';
+  function chart(sales){
+   const title=sales?'Sales':'Collection',color=sales?'#c51027':'#007f76';
+   const data=history.map(k=>{
+    const r=S.daily[ym][k][id],a=sales?r.sales:Number.isFinite(r.std)?r.std+(r.cod??0):null,g=sales?r.salesMtdTarget:r.collectionMtdTarget;
+    return {day:+k.slice(-2),a:Number.isFinite(a)?a:null,g:Number.isFinite(g)?g:null};
+   });
+   const start='<div class="rfPlot" style="--line:'+color+'"><strong>'+title+'</strong>';
+   if(data.filter(d=>d.a!=null).length<2)return start+'<p>Two dated reports with '+title.toLowerCase()+' figures are needed to show a trend.</p></div>';
+   const vals=data.flatMap(d=>[d.a,d.g]).filter(Number.isFinite),lo=Math.min(0,...vals),hi=Math.max(1,...vals);
+   const x=d=>51+286*(d.day-data[0].day)/(data.at(-1).day-data[0].day),y=v=>14+126*(hi-v)/(hi-lo);
+   const short=v=>Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(v);
+   let svg='<svg viewBox="0 0 350 169" role="img" aria-label="'+title+' in AED by report date. Values in the table below.">';
+   for(let j=0;j<=3;j++){
+    const v=lo+(hi-lo)*j/3;
+    svg+='<path d="M51 '+y(v)+'h286" stroke="#e3e9ef"/><text x="45" y="'+(y(v)+4)+'" text-anchor="end">'+short(v)+'</text>';
+   }
+   for(const key of ['g','a']){
+    let path='',dots='',move=true;
+    const ink=key==='a'?color:'#728297';
+    for(const d of data){
+     if(d[key]==null){move=true;continue}
+     path+=(move?'M':'L')+x(d)+' '+y(d[key]);move=false;
+     dots+='<circle cx="'+x(d)+'" cy="'+y(d[key])+'" r="'+(key==='a'?3:2)+'" fill="'+ink+'"><title>Day '+d.day+' · '+(key==='a'?'Actual':'Target')+' · '+cash(d[key])+'</title></circle>';
+    }
+    svg+='<path d="'+path+'" fill="none" stroke="'+ink+'" '+(key==='g'?'stroke-dasharray="5 4"':'')+' stroke-width="2.5"/>'+dots;
+   }
+   let last=-99;
+   for(const d of data)if(d===data.at(-1)||x(d)-last>=46&&x(d)<300){last=x(d);svg+='<text x="'+last+'" y="161" text-anchor="middle">'+d.day+'</text>'}
+   const val=v=>v==null?'—':num(v);
+   return start+'<div class="rfLegend">━ Actual MTD <span>┄ Target MTD</span></div>'+svg+'</svg>'+(data.some(d=>d.g==null)?'<div>Some MTD targets are unavailable.</div>':'')+'<details><summary>View daily figures</summary><table><thead><tr><th>Day</th><th>Actual</th><th>Target</th></tr></thead><tbody>'+data.map(d=>'<tr><td>'+d.day+'</td><td>'+val(d.a)+'</td><td>'+val(d.g)+'</td></tr>').join('')+'</tbody></table></details></div>';
+  }
+  return [summary,'<section><strong>Daily performance trend</strong><div>Cumulative AED by day of the month · '+esc(ymLabel(ym))+'. Lines connect available reports.</div><div class="rcSteps">'+chart(true)+chart(false)+'</div></section>'];
+ }
+ const [forecastPanel,trendPanel]=outlook();
  const cards=financial(true)+financial(false)+
  card('#e47b25','Customer development',i.cb>0?'Growing':i.cb<0?'Recover customers':'Steady',sign(i.cb)+' CB','Customer balance',cb>0?100*i.cb/cb:i.cb>=0?100:0,row('Monthly CB target',t.cb!=null?sign(t.cb):'—')+row('Monthly buyer target',esc(t.mbc??'—'))+row('Next CB milestone',cb!=null?sign(cb):'Reached'),'Monthly buying customers',num(i.mbc)+(mb?' / '+num(mb):' · top milestone')+bar(mb?100*i.mbc/mb:100),active?customer:'')+
  card('#009683','Lines per day',line?'Keep pushing':'Goal reached',num(i.lines)+' lines/day','Average per billing day',line?100*i.lines/line:100,row('Next milestone',line?num(line)+' lines/day':'Reached')+row('Monthly lines/day target',esc(t.lines??'—'))+(active&&needed!=null?row('Required average from now',num(needed)+' lines/day'):''),'Daily productivity gap',line?'+'+num(line-i.lines)+' lines/day':'Goal reached',gate>0?'Sales rule · At least '+num(gate)+'% of monthly sales target '+(salesPct==null?'(target pending)':salesPct>=gate?'✓':'(not yet reached)'):'');
  const plan=active?'<section><strong>Your action plan</strong><div>Start with the first open priority.</div><div class="rcSteps">'+actions.sort((a,b)=>a.priority-b.priority).map((a,j)=>'<div class="rcAction"><span>'+(j+1)+'</span><div><b>'+a.name+'</b><br>'+a.text+'</div></div>').join('')+'</div></section>':'<section>'+(closed?'Month complete. Review your results above.':'The action plan will resume when complete daily figures are available.')+'</section>';
- return '<div class="rc">'+head+'<div class="rcGrid">'+cards+'</div>'+plan+'<section class="rcEnd"><strong>Every customer counts. Every order matters.</strong><br>One more call, one more visit, one more opportunity.</section><small>The figures displayed in this portal represent Month-to-Date performance against assigned targets and are provided for performance tracking and motivation purposes only. They do not represent confirmed or earned commission, bonus, or incentive amounts. Final incentive eligibility and calculations are subject to month-end validation, applicable company policies, credit notes, quality checks, and management approval.</small></div>';
+ return '<div class="rc">'+head+forecastPanel+'<div class="rcGrid">'+cards+'</div>'+trendPanel+plan+'<section class="rcEnd"><strong>Every customer counts. Every order matters.</strong><br>One more call, one more visit, one more opportunity.</section><small>The figures displayed in this portal represent Month-to-Date performance against assigned targets and are provided for performance tracking and motivation purposes only. They do not represent confirmed or earned commission, bonus, or incentive amounts. Final incentive eligibility and calculations are subject to month-end validation, applicable company policies, credit notes, quality checks, and management approval.</small></div>';
 }
 
 function viewDash() {
