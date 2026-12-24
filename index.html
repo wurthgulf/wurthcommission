@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-MW1kWhwaQFdwGkhIV/V0AVoaIN5e4K4WQktb4V1uTvA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-/pb5RW/zlSrOcP71s7IU0UQdGrTIIf60TMYa0OKV5J8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -4886,7 +4886,7 @@ function office6(){
  const field=(k,l,v,type='text')=>'<label>'+l+'<input class="input" type="'+type+'" id="o6'+k+'" value="'+esc(String(v??''))+'"></label>';
  return '<section class="card ops6"><h3>Operations centre</h3><details><summary>Business rules, announcements & permissions</summary><div class="fields6">'+check('ai','Enable external AI coaching')+check('salesAI','Allow consultants to use AI coaching',true)+check('unique','Individual passwords for new Sales Master users')+'<label>Username pattern<select class="input" id="o6naming">'+['full.name','first.last','f.last'].map(x=>'<option '+(x===b.naming?'selected':'')+'>'+x+'</option>').join('')+'</select></label>'+check('area_manager','Area managers may message assigned staff',true)+check('division_manager','Division managers may message assigned staff',true)+field('amber','Amber starts at %',b.amber??90,'number')+field('green','Green starts at %',b.green??100,'number')+check('schedule','Gate recommended commission panel')+field('release','Release date · Dubai',b.release,'date')+check('approved','I confirm finance approval for this release')+field('notice','Announcement · clear to withdraw',b.notice)+field('race','Collection challenge title · clear to end',b.race?.name)+field('month','Challenge month',b.race?.month||m,'month')+field('goal','Challenge target %',b.race?.goal??100,'number')+'</div><p>Commission requires the preset switch too. This controls display only. Approval applies until withdrawn. Managers cannot upload or edit layouts.</p>'+button6('rules','Save business rules')+'</details>'+
  '<details><summary>Data validation · '+esc(m)+' · '+flags.length+' exceptions</summary><p>Sales Master vs monthly targets and '+esc(latest||'missing daily data')+'</p>'+flags.map(x=>'<p>'+x+'</p>').join('')+'</details><details><summary>Automatic report snapshots</summary><p>Last three pre-change copies in Turso. See Uploads for file history and undo.</p>'+(S.ops6?.copies||[]).map(c=>'<p>Slot '+c.slot+' · '+esc(new Date(c.created).toLocaleString()+' · '+c.author)+'</p>').join('')+'</details>'+
- '<details><summary>Access, recovery & Excel directory · '+act.filter(a=>a.requested).length+' requests</summary><p>Verify identity privately before issuing a reset. A reset keeps inactive accounts inactive. Leaving dates block access from midnight Dubai time.</p><div class="row">'+button6('on','Activate')+button6('off','Deactivate')+button6('force','Force password change')+button6('reset','Issue individual passwords')+button6('excel','Export Excel')+button6('mfa','Set up my authenticator')+'</div><div style="overflow:auto;max-height:360px"><table><tr><th>Select</th><th>Username</th><th>Role</th><th>Last login</th><th>Password</th><th>Recovery</th></tr>'+users.map(u=>'<tr><td>'+(u.role==='sales'?'<input type="checkbox" data-pick6="'+esc(u.id)+'">':'')+'</td><td>'+esc(u.username)+'</td><td>'+esc(u.role)+'</td><td>'+esc(u.last?new Date(u.last).toLocaleString():'Never')+'</td><td>'+(u.pendingPassword?'Pending':u.mustChange?'Change required':u.last?'Complete':'Set')+'</td><td>'+(u.requested?'Requested':'')+'</td></tr>').join('')+'</table></div></details>'+(b.ai?'<p>Team coaching · matched targets on the latest report date</p>'+coachButtons(m):'')+'</section>'
+ '<details><summary>Access, recovery & Excel directory · '+act.filter(a=>a.requested).length+' requests</summary><p>Verify identity privately before issuing a reset. A reset keeps inactive accounts inactive. Leaving dates block access from midnight Dubai time.</p><div class="row">'+button6('on','Activate')+button6('off','Deactivate')+button6('force','Force password change')+button6('reset','Issue individual passwords')+button6('excel','Export Excel')+button6('mfa','Set up my authenticator')+'</div><div style="overflow:auto;max-height:360px"><table><tr><th>Select</th><th>Username</th><th>Role</th><th>Last login</th><th>Password</th><th>Recovery</th></tr>'+users.map(u=>'<tr><td>'+(u.role==='sales'?'<input type="checkbox" data-pick6="'+esc(u.id)+'">':'')+'</td><td>'+esc(u.username)+'</td><td>'+esc(u.role)+'</td><td>'+esc(u.last?new Date(u.last).toLocaleString():'Never')+'</td><td>'+(u.pendingPassword?'Pending':u.mustChange?'Change required':u.last?'Complete':'Set')+'</td><td>'+(u.requested?'Requested':'')+'</td></tr>').join('')+'</table></div></details>'+(b.ai?'<h3>AI connection tests</h3><p>One request per test, shared with your 10 daily coaching attempts. Only a short test instruction is sent. Provider charges may apply.</p><div>'+button6('testRouter','Test OpenRouter')+' <span role="status"></span></div><div>'+button6('testNim','Test NVIDIA NIM')+' <span role="status"></span></div><p>Team coaching · matched targets on the latest report date</p>'+coachButtons(m):'')+'</section>'
 }
 function secrets6(rows){
  openModal('<h3>Private · shown once</h3><p>Share each password only with its verified owner. Closing this window discards the list. Issue another reset if needed.</p><textarea readonly class="input" rows="10">'+esc(rows.map(r=>r.join('  ')).join('\n'))+'</textarea><button type="button" class="btn" data-act="modal-close">Done</button>')
@@ -4918,6 +4918,17 @@ document.addEventListener('click',async ev=>{
  return
  }
  if(!admin3())return;
+ if(op==='testRouter'||op==='testNim'){
+ const msg=t.nextElementSibling;
+ if(!confirm(t.textContent+' with one live request? Provider charges may apply.'))return;
+ msg.textContent='Testing…';t.disabled=true;
+ try{
+ const r=await requestSB('',{op:'coach',session_key:access,payload:{provider:op==='testNim'?'nim':'router',test:true}});
+ if(r.ok!==true)throw Error('Check the Worker deployment.');
+ msg.textContent='✓ Connected · model replied';msg.style.color='#03734a'
+ }catch(e){msg.textContent='Test failed · '+e.message;msg.style.color='#b00020'}finally{t.disabled=false}
+ return
+ }
  const b=S.office??={},lib=b.library??=[];
  if(['up','down'].includes(op)){const k=t.closest('[data-block6]').dataset.block6,a=organize6(studioDraft.blocks);return move6(k,a[a.indexOf(k)+(op==='up'?-1:1)])}
  if(op==='copy'){
@@ -4987,7 +4998,7 @@ function tools5(ym,id,p,opt){
  if(opt.collectionFocus){
  const target=goal[1],got=v[1],gap=target>0&&valid(got)?Math.max(0,target-got):null,pace=a.billingDay>0&&valid(got)?got/a.billingDay:null,short=open&&valid(pace)&&valid(gap)?Math.max(0,gap-pace*left):null;
  out+=pane('collectionFocus',tr('Collection Focus','متابعة التحصيل')+' · '+esc(p.asOf||ym),
- '<div class="xWin">'+tr('Required per billing day','المطلوب لكل يوم فوترة')+'<br><b style="font-size:25px">'+(open?need6(gap,left):'—')+'</b></div>'+
+ '<div class="xWin">'+tr('Required per billing day','المطلوب لكل يوم فوترة')+'<br><b dir="ltr" style="font-size:25px;color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:800">'+(open?need6(gap,left):'—')+'</b></div>'+
  stats([[tr('Monthly target','الهدف الشهري'),cash(target)],[tr('Collected MTD','المحصّل حتى الآن'),cash(got)],[tr('Remaining','المتبقي'),cash(gap)],[tr('Billing days left','أيام الفوترة المتبقية'),left>=0?fmt(left):'—'],[tr('Current pace / day','المعدل اليومي'),cash(pace)],[tr('Expected shortfall','العجز المتوقع'),(short>0?'🔴 ':short===0?'🟢 ':'')+cash(short)]])+
  (open?note('Projection assumes the same average pace. Includes COD and advances.','التوقع بناءً على المعدل الحالي ويشمل الدفعات المقدمة والدفع عند التسليم.'):note('Daily projection requires an open, complete report and remaining days.','التوقع يتطلب تقريرًا مكتملًا وأيامًا متبقية.'))+(policy.ai&&open?coachButtons(ym):''));
  }
