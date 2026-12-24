@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-EG/dnAVaQozXbjzF6sIpjSA9DhIlyZydZYeNXViH9io='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-9tAjyvAcF1SCeztQeZD8Z816kN88cq+rOFE3BtDUx88='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -1027,6 +1027,66 @@ button.v-stat:hover{border-color:var(--muted);transform:translateY(-1px)}
 @media(max-width:960px){.stCols{grid-template-columns:1fr}.stViewer{position:static}.stPicker{max-height:55vh;overflow:auto}}
 
 
+</style>
+<style>#view .rc,#view .priority13,#view .brief8{width:100%;max-width:none;box-sizing:border-box;margin-inline:0;min-width:0}
+#view .rc{margin-block:0}
+#view .rc .xOld{min-width:0}
+#view .priority13 .prGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@container(max-width:870px){#view .priority13 .prGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:545px){#view .priority13 .prGrid{grid-template-columns:minmax(0,1fr)}}
+#view .brief8,.mgWrap .brief8{background:linear-gradient(120deg,#fff,#f3f7fc);box-shadow:0 5px 18px #17344b0b,inset 4px 0 #bf0012;color:#192b41;border:1px solid #dae2eb;border-radius:17px;margin-block:16px;padding:18px 22px}
+.brief8 :is(small,strong,p){color:inherit!important}
+#shell .top-tools{align-items:center;gap:9px}
+#shell .top-tools :is(.btn,select){min-height:41px;border-radius:11px;box-sizing:border-box}
+#shell .top-tools .aiLaunch,.mgWrap .aiLaunch{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:linear-gradient(160deg,#354e6a,#162539 77%)!important;color:white!important;border:1px solid #17283d;box-shadow:inset 0 1px #ffffff40,0 3px 8px #0b233419}
+#shell .top-tools [data-act=ask5],#ai5 #aGo,dialog.coach7 #go7{background:linear-gradient(#dc1726,#b60011)!important;color:white!important;border:1px solid #b80010;box-shadow:inset 0 1px #ffffff45,0 3px 9px #b200181f}
+#shell .aiLaunch span,#shell .aiLaunch:before{color:white}
+#modal-root .modal-bg:has(#ai5),dialog.coach7::backdrop{background:#09162a99;backdrop-filter:blur(6px)}
+.modal:has(#ai5),dialog.coach7{width:min(740px,94vw);max-width:100%;border:1px solid #ffffff52;box-shadow:0 28px 85px #09172944,0 5px 18px #1025431c;border-radius:22px;background:white;isolation:isolate;padding:0}
+#ai5,dialog.coach7{font:15px/1.5 "Segoe UI",Arial,sans-serif;color:#15273e;text-align:left}
+#ai5{height:min(750px,88dvh);background:white}
+#ai5 *,dialog.coach7 *{box-sizing:border-box}
+#ai5 .aHead,dialog.coach7 .hero7{flex:none;background:linear-gradient(114deg,#ffffff08 0 43%,transparent 43.2%),radial-gradient(ellipse at 100% 0%,#a50d28,transparent 55%),linear-gradient(115deg,#213954,#101d30 78%);color:white;border:0;border-radius:0;box-shadow:inset 4px 0 #d50820,inset 0 1px #ffffff35;margin:0;padding:21px 25px}
+#ai5 .aHead b,dialog.coach7 .hero7 h2{font:700 23px/1.28 "Segoe UI",Arial,sans-serif;letter-spacing:-.55px;color:#fff;display:block;margin:0}
+#ai5 .aHead small,dialog.coach7 .hero7 span{display:block;color:#dce7f5;font:13px/1.42 "Segoe UI",Arial,sans-serif;opacity:1;padding:5px 0 0}
+#ai5 .aHead button,dialog.coach7 .hero7 button.btn{display:grid;place-items:center;flex:none;background:#ffffff19!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #ffffff52;border-radius:11px;width:36px;height:36px;padding:0;font:19px Arial;box-shadow:none}
+#ai5 button,dialog.coach7 button{cursor:pointer;transition:filter .15s,box-shadow .15s}
+#ai5 button:hover,dialog.coach7 button:hover,#shell .top-tools button:hover{filter:brightness(1.08)}
+#ai5 :focus-visible,dialog.coach7 :focus-visible{outline:3px solid #4584cf;outline-offset:2px}
+#ai5 #connBar{padding:9px 20px;border-bottom:1px solid #e3e9f0;background:#fff}
+#ai5 #connBar .bar12{margin:0;align-items:center}
+#ai5 #connBar button,#ai5 .bar12 button{font-weight:600;color:#284058;background:#f5f8fb;border:1px solid #dae2eb}
+#ai5 #aLog{padding:20px;background:linear-gradient(#edf2f8,#f7f9fc);min-height:96px}
+#ai5 .aReply{padding:16px 19px;border-radius:16px 16px 16px 5px;background:white;color:#1a3048;box-shadow:0 4px 12px #10264108;border:1px solid #dde5ee;font-size:14px}
+#ai5 .aUser{background:linear-gradient(135deg,#314d6a,#182c44);border-radius:16px 16px 5px 16px}
+#ai5 .aReply strong{font-size:17px;color:#152840;margin-bottom:7px;display:block}
+#ai5 .starter14{width:100%;max-width:none}
+#ai5 .ideas14{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:9px;margin-top:14px}
+#ai5 .ideas14:empty{display:none}
+#ai5 .ideas14 button,#ai5 .aChips button{background:linear-gradient(#fff,#f5f8fb);color:#203650;border:1px solid #dae3ed;font-weight:600;font-size:14px;line-height:1.35;text-align:start;margin:0;padding:12px}
+#ai5 .ideas14 button:before{content:"✦";margin-inline-end:9px;color:#be0018}
+#ai5 .ideas14 button:hover,#ai5 .aChips button:hover{border-color:#c80c27;background:#fff6f6;color:#ad0015;filter:none}
+#ai5 .bank6{border-top:1px solid #e3e9ef;background:#fff}
+#ai5 .bank6 summary{padding:13px 21px;font-weight:600;color:#213952}
+#ai5 .aChips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:7px;padding:8px 15px 14px}
+#ai5 .aInput{padding:0 18px 10px;align-items:stretch;gap:9px}
+#ai5 .aInput input,#ai5 select,dialog.coach7 .input,#ai5 #qFilter11{border:1px solid #cdd8e4;border-radius:11px;box-shadow:inset 0 2px 4px #10264106;background:white;color:#1a3048;font:14px/1.4 "Segoe UI",Arial,sans-serif;padding:11px;min-width:0}
+#ai5 #aGo,dialog.coach7 #go7{padding:12px 21px;border-radius:11px;font-size:14px;font-weight:650}
+#ai5>small{padding:0 19px 15px;color:#53667c}
+dialog.coach7 .inside7{padding:22px 24px;background:linear-gradient(#f3f7fb,#fff)}
+dialog.coach7 .grid7{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+dialog.coach7 .grid7 label{color:#243952;font-size:13px;font-weight:650;min-width:0}
+dialog.coach7 .grid7:has(#who7) label:nth-child(2){grid-column:1/-1;grid-row:2}
+dialog.coach7 .inside7>p{color:#52647b;font-size:13px;margin:12px 0}
+dialog.coach7 .inside7>p:last-child{margin-bottom:0}
+dialog.coach7 #hint7{font-weight:600;color:#294767}
+dialog.coach7 .run14{display:flex;align-items:center;flex-wrap:wrap;gap:12px;border-top:1px solid #dee5ed;padding-top:16px}
+dialog.coach7 .run14 span{margin-inline-start:auto;background:#edf3f8;color:#39526c;border-radius:18px;padding:6px 12px;font-size:12px;font-weight:600}
+dialog.coach7 .answer7{background:linear-gradient(125deg,#fff,#f4f8fc);color:#304c66;border-radius:14px;border:1px solid #d9e4ee;box-shadow:inset 4px 0 #007c68;padding:16px 20px;white-space:pre-line;font-size:13px}
+dialog.coach7 .answer7:empty{display:none}
+dialog.coach7 .answer7 p{color:#182e47;font-size:15px;margin:8px 0 0}
+dialog.coach7 #go7:disabled{cursor:wait;opacity:.72}
+@media(max-width:580px){#ai5 .aHead,dialog.coach7 .hero7{padding:16px}#ai5 .aHead b,dialog.coach7 .hero7 h2{font-size:20px}#ai5 #aLog,dialog.coach7 .inside7{padding:12px}#ai5 .aInput{padding:0 12px 9px}#ai5 #connBar{padding:6px 12px}#ai5 .ideas14 button{padding:9px}dialog.coach7 .grid7{grid-template-columns:1fr;gap:9px}#ai5 .bank6{max-height:29dvh}#ai5{overflow:auto}#ai5 #aLog{flex:1 0 115px}#ai5 #aQ,dialog.coach7 .input{font-size:16px}#shell .top-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}#shell .top-tools>*{width:100%;min-width:0;white-space:normal}}
 </style>
 <div id="modal-root"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
@@ -5096,7 +5156,7 @@ function settings7(){
 async function open7(m,person=''){
  const u=me(),token=access;
  const el=document.createElement('dialog');el.className='coach7';
- el.innerHTML='<div class="hero7"><button class="btn" style="float:right" type="button">Close</button><small>WÜRTH &nbsp; / &nbsp; '+esc(roleUI7[u.role])+'</small><h2>Performance Coach</h2><span>'+esc(m)+'</span></div><div class="inside7" role="status">Checking permissions…</div>';
+ el.innerHTML='<div class="hero7"><button class="btn" style="float:right" type="button" aria-label="Close Performance Coach">✕</button><h2>✦ Performance Coach</h2><span>'+esc(roleUI7[u.role])+' · '+esc(ymLabel(m))+'</span></div><div class="inside7" role="status">Checking permissions…</div>';
  document.body.appendChild(el);el.onclose=()=>el.remove();el.querySelector('button').onclick=()=>el.close();el.showModal();
  const box=el.querySelector('.inside7');
  try{
@@ -5105,7 +5165,7 @@ async function open7(m,person=''){
  if(!cfg.enabled||!cfg.features?.length){box.textContent='No coaching topics are enabled for this role. Contact your administrator.';return}
  const groups=u.role==='sales'?[]:S.managerData?.staff||Object.entries(S.master||{}).map(([id,x])=>({...x,id}));
  const select=groups.map(x=>'<option value="'+esc(x.id)+'" '+(person===x.id?'selected':'')+'>'+esc(x.name+' · '+x.unit)+'</option>').join('');
- box.innerHTML='<div class="grid7"><label>Coaching topic<select class="input" id="topic7">'+cfg.features.map(k=>'<option value="'+k+'">'+topicsUI7[k]+'</option>').join('')+'</select></label>'+(select?'<label>Report scope<select id="who7" class="input"><option value="">All assigned reports</option>'+select+'</select></label>':'')+'<label>Language<select class="input" id="lang7"><option value="en">English</option><option value="ar">العربية</option></select></label></div><p id="hint7"></p><textarea class="input" id="question7" hidden maxlength="700" rows="3" placeholder="What should I prioritize this week?"></textarea><p>Uses the latest matching report for the month. Sends KPI percentages, counts and billing days. Any typed question is sent as written. Leave out names, invoice details and other confidential information.</p><p><button class="btn btn-primary" id="go7" type="button">Generate advice</button> · '+cfg.limit+' daily requests</p><div class="answer7" aria-live="polite"></div><p>Review suggestions before acting. No messages are sent and no targets are changed.</p>';
+ box.innerHTML='<div class="grid7"><label>Coaching topic<select class="input" id="topic7">'+cfg.features.map(k=>'<option value="'+k+'">'+topicsUI7[k]+'</option>').join('')+'</select></label>'+(select?'<label>Report scope<select id="who7" class="input"><option value="">All assigned reports</option>'+select+'</select></label>':'')+'<label>Language<select class="input" id="lang7"><option value="en">English</option><option value="ar">العربية</option></select></label></div><p id="hint7"></p><textarea class="input" id="question7" hidden maxlength="700" rows="3" placeholder="What should I prioritize this week?"></textarea><p>Uses the latest matching report for the month. Sends KPI percentages, counts and billing days. Any typed question is sent as written. Leave out names, invoice details and other confidential information.</p><p class="run14"><button class="btn btn-primary" id="go7" type="button">✦ Generate advice</button><span>Daily limit · '+cfg.limit+' requests</span></p><div class="answer7" aria-live="polite"></div><p>Review suggestions before acting. No messages are sent and no targets are changed.</p>';
  const get=k=>box.querySelector('#'+k+'7'),who=get('who'),topic=get('topic'),ask=get('question'),go=get('go'),out=box.querySelector('.answer7');
  const update=()=>{
  const k=topic.value;
@@ -5114,7 +5174,7 @@ async function open7(m,person=''){
  get('hint').textContent=k==='draft'?'Select one consultant. Copy the reviewed draft to the approved messaging channel.':k==='compare'?(u.role==='admin'?'Compare divisions.':'Compare areas within your division.'):k==='support'?'Shows up to 12 examples below sales or collection pace. Verify report coverage before following up.':u.role==='sales'?'Your figures only.':'Use the scope above. Dashboard filters do not narrow this request.';
  out.textContent=''
  };
- topic.onchange=update;if(who)who.onchange=update;update();
+ topic.onchange=update;get('lang').onchange=update;if(who)who.onchange=update;update();
  go.onclick=async()=>{
  const k=topic.value,wn=who?.value||'',ar=get('lang').value==='ar';
  if(k==='draft'&&!wn){out.textContent='Select a consultant first.';return}
@@ -5123,7 +5183,7 @@ async function open7(m,person=''){
  const inputs=[...box.querySelectorAll('select,textarea,button')].filter(x=>!x.disabled);
  inputs.forEach(x=>x.disabled=true);
  const quick=quick11(m,wn);
- out.textContent=quick+'Preparing advice…';
+ go.textContent='Preparing advice…';out.textContent=quick+'Preparing advice…';
  try{
  const r=await run7({month:m,feature:k,wn,question:k==='chat'?ask.value.trim():'',ar});
  if(token!==access||!el.open)return;
@@ -5131,7 +5191,7 @@ async function open7(m,person=''){
  out.textContent=r.asOf+'\n'+r.coverage+'\n'+r.legend.join('\n')+'\n';
  const text=document.createElement(k==='draft'?'textarea':'p');text.dir='auto';text.textContent=r.advice;
  if(k==='draft'){text.className='input';text.rows=7;const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='Copy reviewed draft';copy.onclick=async()=>{try{await navigator.clipboard.writeText(text.value);copy.textContent='Copied'}catch{text.select()}};out.append(text,copy)}else out.append(text);
- }catch(e){out.textContent=quick+"Review your latest dashboard figures."}finally{inputs.forEach(x=>x.disabled=false)}
+ }catch(e){out.textContent=quick+"Review your latest dashboard figures."}finally{go.textContent='✦ Generate advice';inputs.forEach(x=>x.disabled=false)}
  }
  }catch(e){box.textContent="Review the latest dashboard figures for your next action."}
 }
@@ -5290,7 +5350,7 @@ function legacyRec(ym,id,p){
 
  const {inp:i,wd:w,m}=p, t=isClosed(ym)?p.tg:(S.targets[ym]?.[id]||{});
  const master=masterById(id)||{};
- const first=(master.name||t.name||p.a?.name||S.closed[ym]?.records?.[id]?.name||'').trim().split(/\s+/)[0],hour=new Date().getHours();
+ const first=(master.name||t.name||p.a?.name||S.closed[ym]?.records?.[id]?.name||'').trim().split(/\s+/)[0].replace(/,+$/,''),hour=new Date().getHours();
  const closed=(isClosed(ym)||w.left===0&&w.elapsed>0),pending=(p.stale||!closed&&!completeDay(ym,id,p.asOf));
  const active=!closed&&!pending;
  const num=x=>Number(x.toFixed(2)).toLocaleString('en-US',{maximumFractionDigits:2}),cash=x=>'AED '+num(x),sign=x=>x>0?'+'+num(x):num(x);
@@ -6825,8 +6885,8 @@ function landing12(m){
  if(!(local&&r)&&!ask)return '';
  const icon=path=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
  const spark=icon('M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 2V8M16 5H22');
- const actions=ask?'<div class="prBtns">'+(team&&on12('manager')?'<button type="button" data-iq12="'+esc(m)+'" data-start12="week12">Management review</button>':'')+'<button type="button" data-iq12="'+esc(m)+'">'+spark+'Ask AI</button></div>':'';
- if(!local||!r)return '<div class="priority13">'+actions+'</div>';
+ const actions=ask&&S.managerData?'<div class="prBtns">'+(team&&on12('manager')?'<button type="button" data-iq12="'+esc(m)+'" data-start12="week12">Management review</button>':'')+'<button type="button" data-iq12="'+esc(m)+'">'+spark+'Ask AI</button></div>':'';
+ if(!local||!r)return actions?'<div class="priority13">'+actions+'</div>':'';
  const dates=rs.map(x=>x.date).sort(),fmt=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
  const when=fmt(dates[0])+(dates.at(-1)!==dates[0]?' – '+fmt(dates.at(-1)):'');
  const risk=rs.filter(x=>x.cf<100||x.sf<100).length;
@@ -6860,16 +6920,19 @@ function addUI12(root,rs,menu,ask,y,u){
  const choices=()=>rs.filter((r,i)=>!only||String(i+1)===only);
  const btn=(id,t)=>'<button type="button" id="'+id+'">'+t+'</button>';
  el('#connBar').innerHTML='<div class="bar12">'+btn('lang12','العربية')+(rs.length>1?'<select id="pick12" aria-label="Consultant"><option value="">All assigned · new insights</option>'+rs.map((r,i)=>'<option value="'+(i+1)+'">'+esc(r.name)+'</option>').join('')+'</select>':'')+(on12('history')?btn('history12','History')+btn('clear12','Clear'):'')+(on12('voice')?btn('voice12','Mic'):'')+'</div>';
- bank.querySelector('summary').textContent=menu.length+' questions · browse & favourite';
+ bank.querySelector('summary').textContent=menu.length+' questions · Browse topics and favourites';
  el('#qFilter11').insertAdjacentHTML('beforebegin','<select id="cat12" class="input" aria-label="Category">'+[...new Set(['All','★ Favourites',...menu.map(cat12)])].map(s=>'<option>'+s+'</option>').join('')+'</select>');
  const filter=()=>{const term=el('#qFilter11').value.trim().toLowerCase();for(const b of buttons){const k=b.dataset.topic;b.hidden=!(cat==='All'||(cat==='★ Favourites'?session.stars.has(k):cat===cat12(k)))||!(label(k)+' '+(aiExamples[k]||'')).toLowerCase().includes(term)||!!only&&!intents12[k]||ar&&!intents12[k];b.style.display=b.hidden?'none':''}};
  el('#cat12').onchange=e=>{cat=e.target.value;filter()};el('#qFilter11').oninput=filter;
  const intro=log.firstElementChild;
  function update(){
  for(const b of buttons)b.textContent=(session.stars.has(b.dataset.topic)?'★ ':'')+label(b.dataset.topic);
- intro.textContent=ar?'اختر سؤالاً أو اكتب سؤالك عن الأداء.':'Ask about performance or select a question. Figures use the latest matched reports.';
- if(on12('smart'))for(const k of [choices().some(r=>r.cf<100)?'cash12':'sell12','plan12','forecast12','visit12'].filter(k=>menu.includes(k))){
- const b=document.createElement('button');b.textContent=label(k);b.onclick=()=>ask(k);intro.append(' ',b)}
+ intro.classList.add('starter14');intro.dir=ar?'rtl':'ltr';
+ const title=document.createElement('strong'),ideas=document.createElement('div');ideas.className='ideas14';
+ title.textContent=ar?'كيف يمكنني مساعدتك؟':'What would you like to review?';
+ intro.replaceChildren(title,document.createTextNode(ar?'اطرح سؤالاً عن أدائك أو اختر من القائمة.':'Ask a question or browse the topics below.'),ideas);
+ if(on12('smart'))for(const k of [choices().some(r=>r.cf<100)?'cash12':'sell12','plan12','forecast12',u.role==='sales'?'sim12':'visit12'].filter(k=>menu.includes(k))){
+ const b=document.createElement('button');b.textContent=label(k);b.onclick=()=>ask(k);ideas.append(b)}
  input.placeholder=ar?'اسأل عن الأداء…':'Ask about performance…';input.dir=ar?'rtl':'ltr';el('#aGo').textContent=ar?'اسأل':'Ask';filter()
  }
  update();
@@ -6971,7 +7034,7 @@ function aiChat(month12,start12){
 <div id="connBar">Local assistant</div>
  <div id="aLog"  role="log" aria-live="polite"><div class="aReply"><strong>How can I help?</strong>${initial}</div></div>
  <details class="bank6"><summary>${menu.length} local questions</summary><input type="search" id="qFilter11" class="input" placeholder="Find a question" aria-label="Find a question"><div class="aChips">${chips}</div></details><div class="aInput"><input id="aQ" type="text" maxlength="1500" autocomplete="off" placeholder="Ask about ${admin?'your team':'your commission'}…" aria-label="Commission question"><button id="aGo">${connected?'Local':'Ask'}</button>${connected?'<button id="aExternal">Ask model</button>':''}</div>
- <small>${connected?'Ask model previews one question before sending. Enter runs locally.':'Ask AI answers locally. Performance Coach uses external AI.'}</small></div>`);
+ <small>${connected?'Ask model previews one question before sending. Enter runs locally.':'Answers use your dashboard data. Performance Coach uses external AI.'}</small></div>`);
  const root=$('#ai5'),log=$('#aLog'),input=$('#aQ');
  $('#qFilter11').oninput=e=>{const q=e.target.value.toLowerCase().trim();root.querySelectorAll('[data-topic]').forEach(b=>b.style.display=(b.textContent+' '+aiExamples[b.dataset.topic]).toLowerCase().includes(q)?'':'none')};
  const live=()=>root.isConnected&&me()===u&&(S.managerData||sess.ym===y);
