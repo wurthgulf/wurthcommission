@@ -61,7 +61,7 @@ async function managerRequest(tx,u,op,p,starter){
  if(op==='load'||op==='manager_note'){
   const cfg=parse((await first(tx,'SELECT app FROM shared WHERE singleton=1')).app);
   const allowed=cfg.office?.[u.role]!==false&&(notesOn(cfg)||cfg.office?.library?.some(x=>x.layout?.recOptions?.inbox));
-  if(op==='load'){const snapshot=await managerData(tx,u,allowed);snapshot.state.managerData.coachEnabled=!!policy7(cfg.office||{},u.role).enabled;return snapshot}
+  if(op==='load'){const snapshot=await managerData(tx,u,allowed);snapshot.state.office={iq12:{rules:cfg.office?.iq12?.rules,[u.role]:cfg.office?.iq12?.[u.role]}};snapshot.state.managerData.coachEnabled=!!policy7(cfg.office||{},u.role).enabled;return snapshot}
   if(!allowed)err('Manager messages are disabled.',403);
   const body=typeof p.body==='string'?p.body.trim():'';
   if(!month(p.period)||!body||body.length>500||typeof p.wn!=='string')err('Check month, recipient and message length.');
@@ -223,7 +223,7 @@ async function load(tx,u,a){
  }else{
  const div=(await first(tx,'SELECT division_manager FROM sales_master WHERE id=?',[u.wn]))?.division_manager;
  state.settings.consultantLayout=effective(shared,u.wn,div);
- state.office={ai:!!policy7(office,u.role).enabled,collectionAI:policy7(office,u.role).features.includes("collection"),notice:office.notice,amber:office.amber,green:office.green,race:office.race};
+ state.office={iq12:{rules:office.iq12?.rules,[u.role]:office.iq12?.[u.role]},ai:!!policy7(office,u.role).enabled,collectionAI:policy7(office,u.role).features.includes("collection"),notice:office.notice,amber:office.amber,green:office.green,race:office.race};
  }
  if(!admin&&notesOn(state)){
   await ensureNotes(tx);
@@ -568,9 +568,9 @@ async function provider7(nv,b,env,prompt,probe){
  try{
  const res=await fetch(nv?'https://integrate.api.nvidia.com/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions',{method:'POST',redirect:'error',signal:AbortSignal.timeout(nv?12000:10000),headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,...(nv&&model==='qwen/qwen4-35b-a3b'?{chat_template_kwargs:{enable_thinking:false}}:{}),max_tokens:probe?320:520,messages:[{role:'user',content:prompt}]})});
  if(!res.ok)err(name+' HTTP '+res.status+'. '+(res.status===404?'Model or route unavailable. Check the model ID in Cloudflare.':res.status===429?'Provider rate limit reached.':'Check provider access, model and credits.'),502);
- const advice=(await res.json()).choices?.[0]?.message?.content;
+ const response=await res.json(),advice=response.choices?.[0]?.message?.content;
  if(typeof advice!=='string'||!advice.trim())err(name+' returned no text. Try another chat model.',502);
- return advice.trim().slice(0,5000)
+ return {text:advice.trim().slice(0,5000),cost:response.usage?.cost}
  }catch(e){if(e.status===502)throw e;err(name+' timed out or returned an unreadable response.',502)}
 }
 async function facts7(tx,u,p,feature){
@@ -632,7 +632,13 @@ async function notify8(db,source,detail){
 }
 async function coach(db,tx,u,p,a,env){
  const app=parse(a.app),b=app.office||{},cfg=policy7(b,u.role);
- if(p.test||p.catalog||p.alerts)requireAdmin(u);
+ if(p.track)return commitments12(tx,u,p,b);if(p.test||p.catalog||p.alerts||p.metrics)requireAdmin(u);
+ if(p.metrics){
+ const day=dubaiToday(),exists=await first(tx,"SELECT name FROM sqlite_master WHERE name='ai_usage12'");
+ if(exists)await q(tx,"DELETE FROM ai_usage12 WHERE day<date(?,'-29 days')",[day]);
+ const stats=exists?await rows(tx,'SELECT * FROM ai_usage12 ORDER BY day DESC,n DESC'):[];
+ await tx.commit();return {stats,day}
+ }
  if(p.alerts){
  const exists=await first(tx,"SELECT name FROM sqlite_master WHERE name='ai_events'");
  const alerts=exists?await rows(tx,'SELECT stamp,source,detail,hits FROM ai_events ORDER BY stamp DESC LIMIT 60'):[];
@@ -640,7 +646,7 @@ async function coach(db,tx,u,p,a,env){
  }
  if(p.test||p.catalog)err('Manual provider selection is disabled.',403);
  if(p.info){await tx.commit();return cfg}
- const auto=p.auto===true;
+ const auto=p.auto===true;if(auto&&(b.iq12?.[u.role]?.brief===false||b.iq12?.[u.role]?.background===false)){await tx.commit();return {}}
  const feature=auto?['collection','daily','summary','team','sales','risk','customers','lines'].find(k=>cfg.features.includes(k)):p.feature??'collection';
  if(!cfg.enabled||!cfg.features.includes(feature)){
  if(auto){await tx.commit();return {}}
@@ -652,18 +658,25 @@ async function coach(db,tx,u,p,a,env){
  const day=dubaiToday(),now=Date.now();
  try{
  r=await facts7(tx,u,auto?{month:p.month}:p,feature);
- const reusable=auto||!['chat','draft'].includes(feature);
+ const reusable=b.iq12?.[u.role]?.cache!==false&&(auto||!['chat','draft'].includes(feature));
  if(reusable){
  cacheKey=await digest(JSON.stringify(['brief11',auto,u.id,u.role,u.wn,u.area,u.division,auto?'':p.wn||'',p.month,feature,!!p.ar,r.asOf,r.facts,r.legend,day]));
  await q(tx,'CREATE TABLE IF NOT EXISTS ai_brief (key TEXT PRIMARY KEY,expires INTEGER,advice TEXT)');
  const hit=await first(tx,'SELECT advice FROM ai_brief WHERE key=? AND expires>?',[cacheKey,now]);
- if(hit){await tx.commit();return hit.advice?{advice:hit.advice,asOf:r.asOf,coverage:r.coverage,legend:r.legend,cached:true}:{}}
+ if(hit){await tx.commit();if(hit.advice)await metric12(db,day,'Cache',feature,0,0,0);return hit.advice?{advice:hit.advice,asOf:r.asOf,coverage:r.coverage,legend:r.legend,cached:true}:{}}
  await q(tx,'DELETE FROM ai_brief WHERE expires<=?',[now]);
  }
  await q(tx,'CREATE TABLE IF NOT EXISTS coach_limit(person TEXT PRIMARY KEY,day TEXT,n INTEGER)');
  const row=await first(tx,'SELECT day,n FROM coach_limit WHERE person=?',[u.id]),n=row?.day===day?Number(row.n):0;
  if(n>=cfg.limit){await tx.commit();await notify8(db,'Usage','Daily request allowance reached');return {}}
- if(auto)await q(tx,"INSERT OR REPLACE INTO ai_brief VALUES(?,?,'')",[cacheKey,now+300000]);
+ const limit=Number(b.iq12?.rules?.monthly);
+ if(limit>0){
+ await q(tx,'CREATE TABLE IF NOT EXISTS ai_month12(person TEXT PRIMARY KEY,month TEXT,n INTEGER)');
+ const period=day.slice(0,7),used=await first(tx,'SELECT n FROM ai_month12 WHERE person=? AND month=?',[u.id,period]);
+ if(used?.n>=limit){await tx.commit();await notify8(db,'Usage','Monthly allowance reached');return {}}
+ await q(tx,'INSERT OR REPLACE INTO ai_month12 VALUES(?,?,?)',[u.id,period,(used?.n||0)+1])
+ }
+ if(auto&&cacheKey)await q(tx,"INSERT OR REPLACE INTO ai_brief VALUES(?,?,'')",[cacheKey,now+300000]);
  await q(tx,'INSERT OR REPLACE INTO coach_limit(person,day,n) VALUES(?,?,?)',[u.id,day,n+1]);
  await tx.commit()
  }catch(e){
@@ -675,8 +688,9 @@ async function coach(db,tx,u,p,a,env){
  const prompt='You are a sales performance coach. '+topics7[feature]+' Respond in '+(p.ar?'Arabic':'English')+'. Use at most '+(auto?60:110)+' words. No invented amounts, names, threats, employment judgments or commission advice. Only use supplied indicators. Null means missing. Pace compares actual to prorated targets except average lines. Forecast is linear. Keep numbered aliases. '+JSON.stringify(r.facts)+(feature==='chat'?' Question: '+clean(p.question):'');
  let advice;
  for(const nv of [false,true]){
- try{advice=await provider7(nv,b,env,prompt,auto);break}
- catch(e){await notify8(db,nv?'NVIDIA NIM':'OpenRouter',(e.status===502||e.status===503?e.message:'Provider unavailable')+(nv?' · No advice returned.':' · NVIDIA fallback requested.'))}
+ const start=Date.now(),source=nv?'NVIDIA NIM':'OpenRouter';
+ try{const answer=await provider7(nv,b,env,prompt,auto);advice=answer.text;await metric12(db,day,source,feature,0,Date.now()-start,+!nv,answer.cost);break}
+ catch(e){await metric12(db,day,source,feature,1,Date.now()-start,+!nv);await notify8(db,nv?'NVIDIA NIM':'OpenRouter',(e.status===502||e.status===503?e.message:'Provider unavailable')+(nv?' · No advice returned.':' · NVIDIA fallback requested.'))}
  }
  if(!advice)return {};
  if(cacheKey)try{await q(db,'INSERT OR REPLACE INTO ai_brief(key,advice,expires) VALUES(?,?,?)',[cacheKey,advice,now+(auto?86400000:900000)])}catch{await notify8(db,'Reports','Advice cache unavailable')}
@@ -718,3 +732,27 @@ async function directory(tx,u,p,a,expected){
 }
 const verify6=(pw,h)=>h?.startsWith('invite:')?digest(pw).then(v=>'invite:'+v===h):verifyPassword(pw,h);
 const queue6=tx=>q(tx,'CREATE TABLE IF NOT EXISTS reset_queue(person TEXT PRIMARY KEY,requested INTEGER)');
+
+async function commitments12(tx,u,p,b){
+ if((!isMgr(u)&&u.role!=='admin')||b.iq12?.[u.role]?.manager===false)err('Management access required',403);
+ const role=u.role,where=role==='admin'?'':' AND s.division_manager=?'+(role==='area_manager'?' AND s.area_manager=?':''),args=role==='admin'?[]:[u.division,...(role==='area_manager'?[u.area]:[])];
+ await q(tx,'CREATE TABLE IF NOT EXISTS ai_follow12(id TEXT PRIMARY KEY,owner TEXT,employee TEXT,due TEXT,note TEXT,done INTEGER DEFAULT 0)');
+ const scope=' FROM ai_follow12 a JOIN sales_master s ON s.id=a.employee WHERE a.owner=?'+where;
+ if(p.track==='add'){
+ if(!date(p.due)||typeof p.note!=='string'||!p.note.trim()||p.note.length>300)err('Enter a date and a short action');
+ if(!await first(tx,'SELECT id FROM sales_master s WHERE s.id=?'+where,[p.employee,...args]))err('Outside your group',403);
+ await q(tx,'INSERT INTO ai_follow12(id,owner,employee,due,note) VALUES(?,?,?,?,?)',[crypto.randomUUID(),u.id,p.employee,p.due,p.note.trim()])
+ }
+ if(p.track==='close')await q(tx,'UPDATE ai_follow12 SET done=1 WHERE id IN (SELECT a.id'+scope+' AND a.id=?)',[u.id,...args,p.id]);
+ const tasks=await rows(tx,'SELECT a.id,s.name,s.sales_unit,a.due,a.note,a.done'+scope+' ORDER BY a.done,a.due LIMIT 150',[u.id,...args]);
+ await tx.commit();return {tasks}
+}
+
+
+async function metric12(db,day,source,topic,fail,ms,requests,cost){
+ try{
+ await q(db,'CREATE TABLE IF NOT EXISTS ai_usage12(day TEXT,source TEXT,topic TEXT,n INTEGER,fail INTEGER,ms INTEGER,requests INTEGER,cost REAL,priced INTEGER,PRIMARY KEY(day,source,topic))');
+ await q(db,'INSERT INTO ai_usage12 VALUES(?,?,?,1,?,?,?,?,?) ON CONFLICT(day,source,topic) DO UPDATE SET n=n+1,fail=fail+excluded.fail,ms=ms+excluded.ms,requests=requests+excluded.requests,cost=cost+excluded.cost,priced=priced+excluded.priced',[day,source,topic,fail,ms,requests,Number.isFinite(cost)?cost:0,Number.isFinite(cost)?1:0]);
+ }catch{}
+}
+
