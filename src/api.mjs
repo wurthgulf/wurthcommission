@@ -502,21 +502,24 @@ function effective(app,id,division){
 }
 async function coach(tx,u,p,a,env){
  const b=parse(a.app).office||{};
- if(!['admin','sales'].includes(u.role)||!b.ai||u.role==='sales'&&b.salesAI===false||!month(p.month))err('Coaching unavailable',403);
+ const probe=p.test===true;
+ if(probe)requireAdmin(u);
+ if(!['admin','sales'].includes(u.role)||!b.ai||u.role==='sales'&&b.salesAI===false||(!probe&&!month(p.month)))err('Coaching unavailable',403);
  const nv=p.provider==='nim';if(!nv&&p.provider!=='router')err('Unknown provider');
  const key=nv?env.NVIDIA_API_KEY:env.OPENROUTER_API_KEY,model=nv?env.NVIDIA_MODEL:env.OPENROUTER_MODEL;
  if(!key||!model)err('Configure this provider’s key and model in the Worker.',503);
- const r=u.role==='admin'?await first(tx,'SELECT max(d.report_date) AS report_date,sum(d.collected_amount) AS collected_amount,sum(d.cod_advance) AS cod_advance,sum(t.collection_target) AS goal,min(d.billing_day) AS billing_day,min(t.total_billing_days) AS days FROM daily_figures d JOIN monthly_targets t ON t.wn=d.wn AND t.month=? WHERE d.report_date=(SELECT max(report_date) FROM daily_figures WHERE substr(report_date,1,7)=?) AND t.collection_target>0 HAVING min(d.billing_day)=max(d.billing_day) AND min(t.total_billing_days)=max(t.total_billing_days)',[p.month+'-01',p.month]):await first(tx,'SELECT d.*,t.total_billing_days AS days,t.collection_target AS goal FROM daily_figures d JOIN monthly_targets t ON t.wn=d.wn AND t.month=? WHERE d.wn=? AND substr(report_date,1,7)=? ORDER BY report_date DESC LIMIT 1',[p.month+'-01',u.wn,p.month]);
- if(parse(a.app).closed?.[p.month]||!r||!(r.goal>0&&r.billing_day>0&&r.days>r.billing_day)||r.collected_amount==null||r.report_date>dubaiToday())err('An open billing period with a valid collection target and report is required.');
+ const r=probe?null:u.role==='admin'?await first(tx,'SELECT max(d.report_date) AS report_date,sum(d.collected_amount) AS collected_amount,sum(d.cod_advance) AS cod_advance,sum(t.collection_target) AS goal,min(d.billing_day) AS billing_day,min(t.total_billing_days) AS days FROM daily_figures d JOIN monthly_targets t ON t.wn=d.wn AND t.month=? WHERE d.report_date=(SELECT max(report_date) FROM daily_figures WHERE substr(report_date,1,7)=?) AND t.collection_target>0 HAVING min(d.billing_day)=max(d.billing_day) AND min(t.total_billing_days)=max(t.total_billing_days)',[p.month+'-01',p.month]):await first(tx,'SELECT d.*,t.total_billing_days AS days,t.collection_target AS goal FROM daily_figures d JOIN monthly_targets t ON t.wn=d.wn AND t.month=? WHERE d.wn=? AND substr(report_date,1,7)=? ORDER BY report_date DESC LIMIT 1',[p.month+'-01',u.wn,p.month]);
+ if(!probe&&(parse(a.app).closed?.[p.month]||!r||!(r.goal>0&&r.billing_day>0&&r.days>r.billing_day)||r.collected_amount==null||r.report_date>dubaiToday()))err('An open billing period with a valid collection target and report is required.');
  await q(tx,'CREATE TABLE IF NOT EXISTS coach_limit(person TEXT PRIMARY KEY,day TEXT,n INTEGER)');
  if(!(await q(tx,'INSERT INTO coach_limit VALUES(?,?,1) ON CONFLICT(person) DO UPDATE SET day=excluded.day,n=CASE WHEN day=excluded.day THEN n+1 ELSE 1 END WHERE day<>excluded.day OR n<10',[u.id,dubaiToday()])).rowsAffected)err('Daily coaching limit reached.',429);
- const payload={percentCollected:Math.round(100*(Number(r.collected_amount)+Number(r.cod_advance||0))/r.goal),billingDaysRemaining:r.days-r.billing_day,percentTimeElapsed:Math.round(100*r.billing_day/r.days)};
+ const payload=probe?null:{percentCollected:Math.round(100*(Number(r.collected_amount)+Number(r.cod_advance||0))/r.goal),billingDaysRemaining:r.days-r.billing_day,percentTimeElapsed:Math.round(100*r.billing_day/r.days)};
  await tx.commit();
  try{
- const res=await fetch(nv?'https://integrate.api.nvidia.com/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions',{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,max_tokens:400,messages:[{role:'user',content:'Give three concise, practical and courteous invoice collection actions in '+(p.ar===true?'Arabic':'English')+'. No assumptions about individual debts, discounts, legal threats or invented figures. Use these aggregate performance indicators only. '+JSON.stringify(payload)}]})});
+ const res=await fetch(nv?'https://integrate.api.nvidia.com/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions',{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,max_tokens:400,messages:[{role:'user',content:probe?'Reply only with OK.':'Give three concise, practical and courteous invoice collection actions in '+(p.ar===true?'Arabic':'English')+'. No assumptions about individual debts, discounts, legal threats or invented figures. Use these aggregate performance indicators only. '+JSON.stringify(payload)}]})});
  if(!res.ok)err('Provider returned HTTP '+res.status+'. Check model, credits and key.',502);
  const advice=(await res.json()).choices?.[0]?.message?.content;
  if(typeof advice!=='string'||!advice.trim())err('Provider returned no advice.',502);
+ if(probe)return {ok:true};
  return {advice:advice.slice(0,2000),asOf:r.report_date}
  }catch(e){if(e.status===502)throw e;err('AI service unavailable. Try later.',502)}
 }
