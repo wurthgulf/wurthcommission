@@ -34,7 +34,7 @@ async function managerEdit(tx,u,p,a,expected,starter){
  if(await first(tx,'SELECT 1 FROM users WHERE username=? UNION ALL SELECT 1 FROM employee_logins WHERE employee_no=? UNION ALL SELECT 1 FROM manager_access WHERE username=? AND id<>?',[login,login,login,id]))err('Username already in use.');
  let verifier=prior?.verifier;
  if(!prior||p.password){
-  if(!validPassword(p.password,12)||p.password===starter)err('Use an individual temporary password of at least 12 characters, up to 72 bytes.');
+  if(!validPassword(p.password,8)||p.password===starter)err('Use an individual temporary password of at least 8 characters, up to 72 bytes.');
   verifier='initial:'+await makeVerifier(p.password);
  }
  await q(tx,`INSERT INTO manager_access(id,name,username,role,division,area,active,verifier) VALUES(?,?,?,?,?,?,?,?)
@@ -56,11 +56,20 @@ async function managerData(tx,u){
 async function managerRequest(tx,u,op,p,starter){
  if(firstLogin(u)&&!['logout','change_password'].includes(op))err('Change your temporary password before opening the dashboard.',403);
  if(op==='load')return managerData(tx,u);
+ if(op==='manager_history'){
+  if(!month(p.month))err('Invalid reporting month.');
+  const [y,m]=p.month.split('-').map(Number);
+  const firstDay=new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,10),end=new Date(Date.UTC(y,m,1)).toISOString().slice(0,10);
+  const limited=u.role==='area_manager';
+  const args=[firstDay,end,u.division,...(limited?[u.area]:[])];
+  const records=await rows(tx,`SELECT d.report_date,d.wn,d.billing_day,d.turnover,d.collected_amount,d.cod_advance,d.mbc,d.cb FROM daily_figures d JOIN sales_master s ON s.id=d.wn WHERE d.report_date>=? AND d.report_date<? AND s.division_manager=? ${limited?'AND s.area_manager=?':''} ORDER BY d.report_date`,args);
+  return {rows:records};
+ }
  if(op==='heartbeat'||op==='ping')return {ok:true};
  if(op==='logout'){await q(tx,'UPDATE manager_access SET session_hash=NULL,expires=NULL WHERE id=?',[u.id]);return {ok:true}}
  if(op==='change_password'){
   if(u.blocked_until>Date.now())return {error:'Wait 15 minutes and retry.'};
-  if(!validPassword(p.new_password,12)||p.new_password===p.current_password||p.new_password===starter)return {error:'Choose a different password of at least 12 characters.'};
+  if(!validPassword(p.new_password,8)||p.new_password===p.current_password||p.new_password===starter)return {error:'Choose a different password of at least 8 characters.'};
   if(!await verifyPassword(p.current_password,stored(u))){
    await q(tx,'UPDATE manager_access SET session_hash=NULL,expires=NULL WHERE id=?',[u.id]);return {error:'Incorrect password. Sign in again.'};
   }
