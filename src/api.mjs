@@ -59,13 +59,15 @@ async function managerData(tx,u,allowNotes){
 async function managerRequest(tx,u,op,p,starter){
  if(firstLogin(u)&&!['logout','change_password'].includes(op))err('Change your temporary password before opening the dashboard.',403);
  if(op==='load'||op==='manager_note'){
-  const allowed=notesOn(parse((await first(tx,'SELECT app FROM shared WHERE singleton=1')).app));
+  const cfg=parse((await first(tx,'SELECT app FROM shared WHERE singleton=1')).app);
+  const allowed=cfg.office?.[u.role]!==false&&(notesOn(cfg)||cfg.office?.library?.some(x=>x.layout?.recOptions?.inbox));
   if(op==='load')return managerData(tx,u,allowed);
   if(!allowed)err('Manager messages are disabled.',403);
   const body=typeof p.body==='string'?p.body.trim():'';
   if(!month(p.period)||!body||body.length>500||typeof p.wn!=='string')err('Check month, recipient and message length.');
   const r=await first(tx,'SELECT area_manager,division_manager FROM sales_master WHERE id=?',[p.wn]);
   if(!r||r.division_manager!==u.division||(u.role==='area_manager'&&r.area_manager!==u.area))err('Outside your reporting group.',403);
+  if(!effective(cfg,p.wn,r.division_manager).recOptions?.inbox)err('Inbox disabled.',403);
   await ensureNotes(tx);
   await q(tx,`INSERT INTO manager_notes(author,wn,period,sender,body,sent) VALUES(?,?,?,?,?,?) ON CONFLICT(author,wn,period) DO UPDATE SET sender=excluded.sender,body=excluded.body,sent=excluded.sent`,[u.id,p.wn,p.period,u.name,body,Date.now()]);
   return {ok:true};
@@ -84,7 +86,7 @@ async function managerRequest(tx,u,op,p,starter){
  if(op==='change_password'){
   if(u.blocked_until>Date.now())return {error:'Wait 15 minutes and retry.'};
   if(!validPassword(p.new_password,8)||p.new_password===p.current_password||p.new_password===starter)return {error:'Choose a different password of at least 8 characters.'};
-  if(!await verifyPassword(p.current_password,stored(u))){
+  if(!await verify6(p.current_password,stored(u))){
    await q(tx,'UPDATE manager_access SET session_hash=NULL,expires=NULL WHERE id=?',[u.id]);return {error:'Incorrect password. Sign in again.'};
   }
   await q(tx,'UPDATE manager_access SET verifier=?,session_hash=NULL,expires=NULL WHERE id=?',[await makeVerifier(p.new_password),u.id]);return {ok:true};
@@ -128,7 +130,7 @@ async function revoke(tx,id,reason,token=null){
  const r=await q(tx,'DELETE FROM sessions WHERE '+where,args);return r.rowsAffected;
 }
 const DENIED={error:'Login failed. Check your username or employee ID and password. After five failures wait 15 minutes.'};
-async function login(db,op,p,ip){
+async function login(db,op,p,ip,env){
  const ident=clean(p.login).toLowerCase(),pw=p.password,now=Date.now();
  if(!ident||ident.length>128||typeof pw!=='string'||pw.length>72)return DENIED;
  // Per-IP+identifier throttling also covers unknown users. Never store raw IP.
@@ -141,7 +143,7 @@ async function login(db,op,p,ip){
   const us=await rows(tx,'SELECT u.*,e.employee_no FROM users u LEFT JOIN employee_logins e ON e.user_id=u.id WHERE u.username=? COLLATE NOCASE OR e.employee_no=? COLLATE NOCASE OR (e.user_id IS NULL AND u.wn=? COLLATE NOCASE)',[ident,ident,ident]);
   const manager=await first(tx,'SELECT * FROM manager_access WHERE username=?',[ident]);if(manager)us.push(manager);
   const u=us.length===1?us[0]:null;
-  if(!u||!u.active||u.blocked_until>now||!await verifyPassword(pw,stored(u))){
+  if(!u||!u.active||u.blocked_until>now||(u.left_on&&u.left_on<=dubaiToday())||!await verify6(pw,stored(u))||!await factor(tx,u,p.otp,env)){
    const n=(Number(ipState?.failures||0)+1)%5;
    await q(tx,'INSERT INTO login_throttle(key,failures,until_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET failures=excluded.failures,until_at=excluded.until_at',[key,n,n===0?now+900000:0]);
    if(u&&u.blocked_until<=now){const f=(Number(u.failures)+1)%5;await q(tx,'UPDATE '+(isMgr(u)?'manager_access':'users')+' SET failures=?,blocked_until=? WHERE id=?',[f,f===0?now+900000:0,u.id]);}
@@ -158,6 +160,11 @@ async function login(db,op,p,ip){
   const mustChange=firstLogin(u),remembered=!mustChange&&op==='remember_login',expires=now+(mustChange?600000:remembered?30*86400000:3600000),token=randomHex(32);
   const h=await q(tx,'INSERT INTO login_history(person,name,username,wn,started,expires,device,remembered) VALUES(?,?,?,?,?,?,?,?)',[u.id,u.name,u.username,u.employee_no||u.wn,now,expires,clean(p.device).slice(0,150)||'Unknown device',Number(remembered)]);
   await q(tx,'INSERT INTO sessions(digest,person,expires,seen_at,history_id) VALUES(?,?,?,?,?)',[await digest(token),u.id,expires,now,Number(h.lastInsertRowid)]);
+  if(u.role==='admin'&&env.ADMIN_TOTP_KEYS){
+   await q(tx,'CREATE TABLE IF NOT EXISTS mfa_sessions(token TEXT PRIMARY KEY,stamp TEXT)');
+   await q(tx,'DELETE FROM mfa_sessions WHERE token NOT IN (SELECT digest FROM sessions)');
+   await q(tx,'INSERT INTO mfa_sessions VALUES(?,?)',[await digest(token),await digest(env.ADMIN_TOTP_KEYS)])
+  }
   await tx.commit();return {token,remembered,mustChange};
  }finally{tx.close()}
 }
@@ -204,7 +211,17 @@ async function load(tx,u,a){
  const suffix=admin?'':' WHERE wn=?',args=admin?[]:[u.wn];
  // Never include hashes, tokens, other consultants' records or master information for a sales login.
  await ensureLogins(tx);
- if(!admin&&notesOn(shared)){
+ const office=shared.office||{};
+ if(admin){
+ await queue6(tx);
+ await q(tx,"UPDATE users SET active=0 WHERE left_on<>'' AND left_on<=? AND active=1",[dubaiToday()]);
+ state.ops6={activity:await rows(tx,'SELECT u.id,max(h.started) AS last,r.requested FROM users u LEFT JOIN login_history h ON u.id=h.person LEFT JOIN reset_queue r ON r.person=u.id GROUP BY u.id'),copies:await first(tx,"SELECT name FROM sqlite_master WHERE name='report_snapshots'")?await rows(tx,'SELECT * FROM report_snapshots ORDER BY created DESC'):[]};
+ }else{
+ const div=(await first(tx,'SELECT division_manager FROM sales_master WHERE id=?',[u.wn]))?.division_manager;
+ state.settings.consultantLayout=effective(shared,u.wn,div);
+ state.office={ai:!!office.ai&&office.salesAI!==false,notice:office.notice,amber:office.amber,green:office.green,race:office.race};
+ }
+ if(!admin&&notesOn(state)){
   await ensureNotes(tx);
   state.managerNotes=await rows(tx,'SELECT wn,period,sender,body,sent FROM manager_notes WHERE wn=? ORDER BY sent DESC',[u.wn]);
  }
@@ -215,7 +232,7 @@ async function load(tx,u,a){
  return {version:exactVersion(a,admin?a.inbox_rev:p?.rev||0),uid:u.id,plan:parse(a.plan),state,
   matrix:await rows(tx,'SELECT '+matrixCols.join(',')+' FROM commission_matrix'),targets:await rows(tx,'SELECT '+targetCols.join(',')+' FROM monthly_targets'+suffix,args),daily:await rows(tx,'SELECT '+dailyCols.join(',')+' FROM daily_figures'+suffix,args)};
 }
-async function provision(tx,masters,ids,starter){
+async function provision(tx,masters,ids,starter,b,secrets){
  if(!Array.isArray(ids))err('Invalid Sales Master list');
  await ensureLogins(tx);
  const current=await rows(tx,'SELECT username,wn FROM users'),taken=new Set(current.map(x=>x.username.toLowerCase())),linked=new Set(current.map(x=>x.wn));
@@ -226,14 +243,20 @@ async function provision(tx,masters,ids,starter){
   const m=masters.get(key);if(!m)err('Unknown Sales Master row');
   if(linked.has(key))continue;
   let base=m.name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'').slice(0,65);
+  const parts=base.split('.');
+  if(b.naming==='first.last'&&parts.length>1)base=parts[0]+'.'+parts.at(-1);
+  if(b.naming==='f.last'&&parts.length>1)base=parts[0][0]+'.'+parts.at(-1);
   if(!username(base)||/^wn[0-9]+$/.test(base))base='consultant';
   let login=base,n=2;while(taken.has(login))login=base+'.'+n++;
   taken.add(login);fresh.push({id:crypto.randomUUID(),login,name:m.name,wn:key,team:m.area_manager,division:m.division_manager});
  }
- const initial=starter?'initial:'+await makeVerifier(starter):'pending';
- const waiting=starter?await q(tx,"UPDATE users SET active=1,verifier=?,failures=0,blocked_until=0 WHERE role='sales' AND active=0 AND verifier='pending' AND wn IN (SELECT value FROM json_each(?))",[initial,JSON.stringify(ids)]):null;
+ if(b.unique){
+ for(const f of fresh){const pw=randomHex(16);secrets.push([f.login,pw]);f.hash='initial:invite:'+await digest(pw)}
+ }
+ const initial=starter&&!b.unique?'initial:'+await makeVerifier(starter):'pending';
+ const waiting=starter&&!b.unique?await q(tx,"UPDATE users SET active=1,verifier=?,failures=0,blocked_until=0 WHERE role='sales' AND active=0 AND verifier='pending' AND wn IN (SELECT value FROM json_each(?))",[initial,JSON.stringify(ids)]):null;
  for(let j=0;j<fresh.length;j+=250)await q(tx,`INSERT INTO users(id,username,name,role,wn,active,verifier,team,division)
- SELECT json_extract(value,'$.id'),json_extract(value,'$.login'),json_extract(value,'$.name'),'sales',json_extract(value,'$.wn'),?,?,json_extract(value,'$.team'),json_extract(value,'$.division') FROM json_each(?)`,[Number(!!starter),initial,JSON.stringify(fresh.slice(j,j+250))]);
+ SELECT json_extract(value,'$.id'),json_extract(value,'$.login'),json_extract(value,'$.name'),'sales',json_extract(value,'$.wn'),?,coalesce(json_extract(value,'$.hash'),?),json_extract(value,'$.team'),json_extract(value,'$.division') FROM json_each(?)`,[Number(!!starter||!!b.unique),initial,JSON.stringify(fresh.slice(j,j+250))]);
  return fresh.length+Number(waiting?.rowsAffected||0);
 }
 async function addMasters(tx,input){
@@ -255,9 +278,12 @@ async function save(tx,u,a,expected,p,starter){
  if(!obj(p))err('Invalid save');
  if(admin){
   if(!obj(p.app)||!obj(p.app.settings))err('Missing settings');
-  const app={...p.app};await addMasters(tx,app.master||{});delete app.master;delete app.managers;delete app.users;delete app.targets;delete app.daily;delete app.matrices;
+  const app={...p.app};delete app.ops6;
+  if(!app.office)app.office=parse(a.app).office||{};
+  if(p.matrix||p.targets||p.daily||p.patches)await snapshot(tx,u,a.rev);
+  const secrets=[];await addMasters(tx,app.master||{});delete app.master;delete app.managers;delete app.users;delete app.targets;delete app.daily;delete app.matrices;
   const masters=new Map((await rows(tx,'SELECT * FROM sales_master')).map(r=>[r.id,r]));
-  const created=p.provision?await provision(tx,masters,p.provision,starter):0;
+  const created=p.provision?await provision(tx,masters,p.provision,starter,app.office,secrets):0;
   if(p.matrix!==undefined){if(!Array.isArray(p.matrix)||!p.matrix.length)err('Keep at least one matrix');p.matrix.forEach(checkMatrix);await replaceTable(tx,'commission_matrix',matrixCols,p.matrix);}
   if(p.targets!==undefined){if(!Array.isArray(p.targets))err('Invalid monthly target snapshot');p.targets.forEach(r=>checkReport(r,'targets',masters));await replaceTable(tx,'monthly_targets',targetCols,p.targets);}
   if(p.daily!==undefined){if(!Array.isArray(p.daily))err('Invalid daily snapshot');p.daily.forEach(r=>checkReport(r,'daily',masters));await replaceTable(tx,'daily_figures',dailyCols,p.daily);}
@@ -267,7 +293,7 @@ async function save(tx,u,a,expected,p,starter){
   }
   // Keep all master rows on server; no client can remove or rewrite an existing master by omitting it.
   await q(tx,'UPDATE shared SET app=?, rev=rev+1 WHERE singleton=1',[JSON.stringify(app)]);
-  return {created,temporary:!!starter,version:exactVersion({rev:Number(a.rev)+1},a.inbox_rev)};
+  return {created,...(p.matrix||p.targets||p.daily||p.patches?{copies:await rows(tx,'SELECT * FROM report_snapshots ORDER BY created DESC')}:{}),...(secrets.length?{secrets}:{}),temporary:!!starter||!!app.office.unique,version:exactVersion({rev:Number(a.rev)+1},a.inbox_rev)};
  }
  if(['app','matrix','targets','daily','master','users','matrices','patches'].some(k=>Object.hasOwn(p,k)))err('Administrator access required',403);
  const personal={};for(const k of ['goals','goalNames','todo','notes','called','commit','seen'])if(obj(p[k]))personal[k]=p[k];
@@ -404,19 +430,30 @@ async function history(tx,u,p){
  const r=await rows(tx,'SELECT * FROM login_history WHERE '+conditions.join(' AND ')+' ORDER BY id DESC LIMIT 201',args);
  return {asof:iso(asof),rows:r.map(h=>{const ended=h.ended!=null&&h.ended<=asof,expired=h.expires<=asof,end=ended?Math.min(h.ended,h.expires):expired?h.expires:null;return {id:String(h.id),name:h.name,username:h.username,wn:h.wn,start:iso(h.started),end:iso(end),device:h.device,remembered:!!h.remembered,status:ended?h.reason:expired?'Expired':'Signed in',seconds:Math.max(0,Math.floor(((end??asof)-h.started)/1000))}})};
 }
-export async function handle(db,body,ip='unknown',starter=''){
+export async function handle(db,body,ip='unknown',starter='',env={}){
  if(!obj(body)||typeof body.op!=='string')err('Invalid request');
  const {op,expected,session_key}=body,p=body.payload??{};if(!obj(p))err('Invalid payload');
- if(op==='login'||op==='remember_login')return login(db,op,p,ip);
+ if(op==='forgot'){
+ await queue6(db);
+ await q(db,"INSERT OR IGNORE INTO reset_queue SELECT id,? FROM users WHERE username=? COLLATE NOCASE AND role='sales' AND active=1",[Date.now(),clean(p.login).slice(0,128)]);
+ return {ok:true}
+ }
+ if(op==='login'||op==='remember_login')return login(db,op,p,ip,env);
  const tx=await db.transaction('write');
  try{
   const u=await getUser(tx,session_key);
+  if(u.left_on&&u.left_on<=dubaiToday())err('Employment ended',401);
+  if(u.role==='admin'&&env.ADMIN_TOTP_KEYS){
+   if(!await first(tx,"SELECT name FROM sqlite_master WHERE name='mfa_sessions'")||!await first(tx,'SELECT token FROM mfa_sessions WHERE token=? AND stamp=?',[u.digest,await digest(env.ADMIN_TOTP_KEYS)]))err('Sign in with your authenticator',401)
+  }
   if(isMgr(u)){const result=await managerRequest(tx,u,op,p,starter);await tx.commit();return result}
   const a=await first(tx,'SELECT * FROM shared WHERE singleton=1');if(!a)err('Run Turso_Setup.sql first',503);
   if(firstLogin(u)&&!['change_password','logout'].includes(op))err('Change your temporary password before opening the portal.',403);
   let r;
   if(['heartbeat','load','login_activity'].includes(op)&&Number(u.seen_at)<Date.now()-15000)await q(tx,'UPDATE sessions SET seen_at=? WHERE digest=?',[Date.now(),u.digest]);
-  if(op==='load')r=await load(tx,u,a);
+  if(op==='coach')return await coach(tx,u,p,a,env);
+  if(op==='directory'){await queue6(tx);r=await directory(tx,u,p,a,expected)}
+  else if(op==='load')r=await load(tx,u,a);
   else if(op==='save')r=await save(tx,u,a,expected,p,starter);
   else if(op==='manager_account')r=await managerEdit(tx,u,p,a,expected,starter);
   else if(op==='account'){
@@ -431,10 +468,91 @@ export async function handle(db,body,ip='unknown',starter=''){
   else if(op==='change_password'){
    if(u.blocked_until>Date.now())r={error:'Too many attempts. Wait 15 minutes.'};
    else if(!validPassword(p.new_password)||p.new_password===starter||p.new_password===p.current_password)r={error:'Choose a different valid password (at least 6 characters).'};
-   else if(!await verifyPassword(p.current_password,stored(u))){
+   else if(!await verify6(p.current_password,stored(u))){
     const f=(Number(u.failures)+1)%5;await q(tx,'UPDATE users SET failures=?,blocked_until=? WHERE id=?',[f,f===0?Date.now()+900000:0,u.id]);r={error:'Current password is incorrect.'};
    }else{await q(tx,'UPDATE users SET verifier=?,failures=0,blocked_until=0 WHERE id=?',[await makeVerifier(p.new_password),u.id]);await revoke(tx,u.id,'Password changed');r={ok:true};}
   }else err('Unsupported action');
   await tx.commit();return r;
  }finally{tx.close()}
 }
+
+export async function codeAt(key,n){
+ const bytes=[];let bits=0,v=0;
+ for(const c of key){v=v*32+'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c);bits+=5;if(bits>=8){bits-=8;bytes.push(v>>bits);v&=(1<<bits)-1}}
+ const k=await crypto.subtle.importKey('raw',new Uint8Array(bytes),{name:'HMAC',hash:'SHA-1'},false,['sign']);
+ const msg=new DataView(new ArrayBuffer(8));msg.setUint32(4,n);
+ const h=new DataView(await crypto.subtle.sign('HMAC',k,msg)),o=h.getUint8(19)&15;
+ return String((h.getUint32(o)&0x7fffffff)%1000000).padStart(6,'0')
+}
+async function factor(tx,u,code,env){
+ if(u.role!=='admin'||!env.ADMIN_TOTP_KEYS)return true;
+ const key=JSON.parse(env.ADMIN_TOTP_KEYS)[u.id];
+ if(!/^[A-Z2-7]{32}$/.test(key||'')||!/^\d{6}$/.test(code||''))return false;
+ const now=Math.floor(Date.now()/30000);
+ for(const n of [now,now-1,now+1])if(await codeAt(key,n)===code){
+ await q(tx,'CREATE TABLE IF NOT EXISTS otp_used(person TEXT PRIMARY KEY,tick INTEGER)');
+ return !!(await q(tx,'INSERT INTO otp_used VALUES(?,?) ON CONFLICT(person) DO UPDATE SET tick=excluded.tick WHERE tick<excluded.tick',[u.id,n])).rowsAffected
+ }
+ return false
+}
+function effective(app,id,division){
+ const b=app.office||{},match=b.people?.[id]||b.groups?.[division],layout=structuredClone(b.library?.find(x=>x.name===match)?.layout||app.settings?.consultantLayout||{});
+ if(layout.recOptions&&b.schedule&&(!b.approved||!date(b.release)||dubaiToday()<b.release))layout.recOptions.commission=false;
+ return layout
+}
+async function coach(tx,u,p,a,env){
+ const b=parse(a.app).office||{};
+ if(!['admin','sales'].includes(u.role)||!b.ai||u.role==='sales'&&b.salesAI===false||!month(p.month))err('Coaching unavailable',403);
+ const nv=p.provider==='nim';if(!nv&&p.provider!=='router')err('Unknown provider');
+ const key=nv?env.NVIDIA_API_KEY:env.OPENROUTER_API_KEY,model=nv?env.NVIDIA_MODEL:env.OPENROUTER_MODEL;
+ if(!key||!model)err('Configure this provider’s key and model in the Worker.',503);
+ const r=u.role==='admin'?await first(tx,'SELECT max(d.report_date) AS report_date,sum(d.collected_amount) AS collected_amount,sum(d.cod_advance) AS cod_advance,sum(t.collection_target) AS goal,min(d.billing_day) AS billing_day,min(t.total_billing_days) AS days FROM daily_figures d JOIN monthly_targets t ON t.wn=d.wn AND t.month=? WHERE d.report_date=(SELECT max(report_date) FROM daily_figures WHERE substr(report_date,1,7)=?) AND t.collection_target>0 HAVING min(d.billing_day)=max(d.billing_day) AND min(t.total_billing_days)=max(t.total_billing_days)',[p.month+'-01',p.month]):await first(tx,'SELECT d.*,t.total_billing_days AS days,t.collection_target AS goal FROM daily_figures d JOIN monthly_targets t ON t.wn=d.wn AND t.month=? WHERE d.wn=? AND substr(report_date,1,7)=? ORDER BY report_date DESC LIMIT 1',[p.month+'-01',u.wn,p.month]);
+ if(parse(a.app).closed?.[p.month]||!r||!(r.goal>0&&r.billing_day>0&&r.days>r.billing_day)||r.collected_amount==null||r.report_date>dubaiToday())err('An open billing period with a valid collection target and report is required.');
+ await q(tx,'CREATE TABLE IF NOT EXISTS coach_limit(person TEXT PRIMARY KEY,day TEXT,n INTEGER)');
+ if(!(await q(tx,'INSERT INTO coach_limit VALUES(?,?,1) ON CONFLICT(person) DO UPDATE SET day=excluded.day,n=CASE WHEN day=excluded.day THEN n+1 ELSE 1 END WHERE day<>excluded.day OR n<10',[u.id,dubaiToday()])).rowsAffected)err('Daily coaching limit reached.',429);
+ const payload={percentCollected:Math.round(100*(Number(r.collected_amount)+Number(r.cod_advance||0))/r.goal),billingDaysRemaining:r.days-r.billing_day,percentTimeElapsed:Math.round(100*r.billing_day/r.days)};
+ await tx.commit();
+ try{
+ const res=await fetch(nv?'https://integrate.api.nvidia.com/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions',{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,max_tokens:400,messages:[{role:'user',content:'Give three concise, practical and courteous invoice collection actions in '+(p.ar===true?'Arabic':'English')+'. No assumptions about individual debts, discounts, legal threats or invented figures. Use these aggregate performance indicators only. '+JSON.stringify(payload)}]})});
+ if(!res.ok)err('Provider returned HTTP '+res.status+'. Check model, credits and key.',502);
+ const advice=(await res.json()).choices?.[0]?.message?.content;
+ if(typeof advice!=='string'||!advice.trim())err('Provider returned no advice.',502);
+ return {advice:advice.slice(0,2000),asOf:r.report_date}
+ }catch(e){if(e.status===502)throw e;err('AI service unavailable. Try later.',502)}
+}
+async function snapshot(tx,u,rev){
+ await q(tx,'CREATE TABLE IF NOT EXISTS report_snapshots(slot INTEGER PRIMARY KEY,created INTEGER,author TEXT)');
+ const slot=Number((await first(tx,'SELECT slot FROM report_snapshots ORDER BY created DESC LIMIT 1'))?.slot??-1);
+ const next=(slot+1)%3;
+ for(const t of ['daily_figures','monthly_targets','commission_matrix']){
+ const name='copy_'+t+'_'+next;
+ await q(tx,'DROP TABLE IF EXISTS '+name);
+ await q(tx,'CREATE TABLE '+name+' AS SELECT * FROM '+t)
+ }
+ await q(tx,'INSERT OR REPLACE INTO report_snapshots VALUES(?,?,?)',[next,Date.now(),u.username])
+}
+async function directory(tx,u,p,a,expected){
+ requireAdmin(u);
+ if(expected!==exactVersion(a,a.inbox_rev))err('Refresh first.',409);
+ const secrets=[];
+ if(!Array.isArray(p.ids)||!p.ids.length||p.ids.length>100||!['on','off','force','reset'].includes(p.mode))err('Choose up to 100 consultants.');
+ for(const id of new Set(p.ids)){
+ const r=await first(tx,"SELECT * FROM users WHERE id=? AND role='sales'",[id]);
+ if(!r)err('Consultants only');
+ if(p.mode==='reset'){
+ const pw=randomHex(16);secrets.push([r.username,pw]);
+ await q(tx,"UPDATE users SET verifier=?,failures=0,blocked_until=0 WHERE id=?",['initial:invite:'+await digest(pw),id]);
+ await q(tx,'DELETE FROM reset_queue WHERE person=?',[id])
+ }else if(p.mode==='force'){
+ if(r.verifier==='pending')err('Issue a temporary password first.');
+ if(!firstLogin(r))await q(tx,"UPDATE users SET verifier='initial:'||verifier WHERE id=?",[id])
+ }else{
+ if(p.mode==='on'&&(r.verifier==='pending'||r.left_on&&r.left_on<=dubaiToday()))err('Check password or leaving date.');
+ await q(tx,'UPDATE users SET active=? WHERE id=?',[Number(p.mode==='on'),id])
+ }
+ if(p.mode!=='on')await revoke(tx,id,'Directory update')
+ }
+ await q(tx,'UPDATE shared SET rev=rev+1');return {secrets}
+}
+const verify6=(pw,h)=>h?.startsWith('invite:')?digest(pw).then(v=>'invite:'+v===h):verifyPassword(pw,h);
+const queue6=tx=>q(tx,'CREATE TABLE IF NOT EXISTS reset_queue(person TEXT PRIMARY KEY,requested INTEGER)');

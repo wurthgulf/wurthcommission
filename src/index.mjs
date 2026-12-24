@@ -27,7 +27,7 @@ const service = {
   const url=new URL(request.url);
   if(url.pathname==='/api/health') {
    if(request.method!=='GET')return new Response('Method not allowed',{status:405});
-   return Response.json({ok:true,phase:3,managerViews:14,consultantTools:10,service:'Würth Commission Worker'},{headers:{'Cache-Control':'no-store'}});
+   return Response.json({ok:true,phase:3,managerViews:14,consultantTools:10,collectionFocus:true,service:'Würth Commission Worker'},{headers:{'Cache-Control':'no-store'}});
   }
   if(url.pathname.startsWith('/api/')){
    if(url.pathname!=='/api/commission')return new Response('Not found',{status:404});
@@ -41,7 +41,7 @@ const service = {
     if(['login','remember_login','load','manager_history','manager_account','change_password','heartbeat'].includes(body?.op))operation=body.op;
     if(!env.TURSO_DATABASE_URL||!env.TURSO_AUTH_TOKEN)return Response.json({message:'Database secrets have not been configured.'},{status:503});
     db=createClient({url:env.TURSO_DATABASE_URL,authToken:env.TURSO_AUTH_TOKEN});
-    const result=await handle(db,body,request.headers.get('CF-Connecting-IP')||'unknown',env.SALES_TEMP_PASSWORD||'');
+    const result=await handle(db,body,request.headers.get('CF-Connecting-IP')||'unknown',env.SALES_TEMP_PASSWORD||'',env);
     return Response.json(result,{headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
    }catch(e){
     const status=e.status||500;
