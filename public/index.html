@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-+FVhHzC9GpptVHfOzYnvWopZ0rmelKL+leTqehX4mzQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-aAX0t7Unh/j0kDaq8Uy+QXeoz4le0p5zEYzQ5KNxNjw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -120,6 +120,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 .roChoice input:checked:before{transform:translateX(17px)}
 .roChoice input:focus-visible{outline:3px solid #2171d9;outline-offset:3px}
 .rcGrid:empty{display:none}.rcGrid>.rcTile:only-child,.rcGrid>.rcTile:nth-child(3):last-child{grid-column:1/-1}
+.rc .dailyPanel{padding:clamp(14px,2.3cqi,26px);background:linear-gradient(135deg,#fff,#f4f6fa);border:1px solid #fff}
+.dailyHead,.dailyGrid{display:flex;gap:10px}.dailyHead{align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap}.dailyHead strong{font-size:18px;color:#162336}.dailyHead span{font-size:12px;color:#a30918;background:#ffecef;padding:5px 10px;border-radius:20px;font-weight:700}
+.dailyGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.dailyCell{display:grid;align-content:start;gap:6px;min-width:0;padding:15px 12px;border-radius:15px;background:white;border:1px solid #e2e6ed;border-top:3px solid #bac4d2;color:#465367;box-shadow:0 5px 14px #14233708;font-size:13px}.dailyCell b{font-size:clamp(17px,1.8cqi,22px);letter-spacing:-.04em;color:#152339;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.dailyCell span{font-weight:600}.rc .dailyCell small,.dailyFoot{font-size:12px;color:#566277;line-height:1.5}.dailyFoot{margin-top:14px}.dailyCell.hit{border-top-color:#009b79}.dailyCell.hit b{color:#007458}.dailyCell.down b{color:#a30d1d}.dailyCell.down{border-top-color:#c30017}
+[data-part=needs] .dailyCell:nth-child(-n+2):not(.hit){background:linear-gradient(145deg,#34475f,#101d30);border-color:#35465d;border-top-color:#eb2539;color:#fff;box-shadow:inset 0 1px 0 #ffffff4a,0 6px 12px #14233726}
+[data-part=needs] .dailyCell:nth-child(-n+2):not(.hit) b{color:white}[data-part=needs] .dailyCell:nth-child(-n+2):not(.hit) small{color:#dfe8f3}.stPresets button[aria-pressed=true]{color:white!important;background:#af0014!important}
+@container(max-width:940px){.dailyGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.dailyCell:last-child{grid-column:1/-1}}
+@container(max-width:330px){.dailyGrid{grid-template-columns:1fr}}
+
 /* Recommend-1 • glass finish */
 .rc{--rim:inset 0 1px 0 #fff,inset 0 -1px 1px #2831460d;--lift:0 16px 34px -21px #141a3059,0 3px 7px -4px #11172920;gap:18px;color:#444955;font-family:var(--body,"Segoe UI",system-ui,sans-serif);color-scheme:light}
 .rc section{background:linear-gradient(155deg,#ffffff 0%,#ffffffd9 42%,#f6f7fbe8 100%);border:1px solid #ffffffeb;border-radius:22px;box-shadow:var(--rim),var(--lift),0 0 0 1px #292c380d;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
@@ -4555,8 +4563,49 @@ function recPreview(ym,id){
 }
 const recLabels={commission:'Commission visible',focus:'Today’s Focus',lights:'Performance traffic lights',forecast:'Month-end forecast',sales:'Sales achievement card',collection:'Collection performance card',customers:'Customer development card',lines:'Lines per day card',trend:'Daily performance trend',compare:'Previous month comparison',awards:'Achievement badges',plan:'Action plan',quote:'Motivational message'};
 function recOptions(values){return Object.fromEntries(Object.keys(recLabels).map(k=>[k,k==='commission'?values?.[k]===true:values?.[k]!==false]))}
-function recControls(values){
- return '<div class="roChoices">'+Object.entries(recLabels).map(([key,title])=>'<label class="roChoice"><span>'+title+' <em>Default '+(key==='commission'?'off':'on')+'</em></span><input type="checkbox" role="switch" data-rec="'+key+'" '+(recOptions(values)[key]?'checked':'')+'></label>').join('')+'</div>';
+const r2labels={needs:'Daily requirements',results:'Yesterday’s achievements'};
+function dayPanels(ym,id,p,opt,now=today()){
+ const t=S.targets[ym]?.[id]||{},a=S.daily[ym]?.[p.asOf]?.[id],n=t.billingTotal,d=a?.billingDay,left=n-d;
+ const num=v=>v.toLocaleString('en-US',{maximumFractionDigits:2}),money=v=>'AED '+num(v);
+ const ceil=v=>Math.ceil(v*100-1e-7)/100;
+ const box=(key,title,note,content)=>'<section class="dailyPanel" data-part="'+key+'"><div class="dailyHead"><strong>'+title+'</strong><span>'+note+'</span></div>'+content+'</section>';
+ const card=(k,v,b,kind='')=>'<div class="dailyCell '+kind+'"><span>'+k+'</span><b>'+v+'</b><small>'+b+'</small></div>';
+ const grid=items=>'<div class="dailyGrid">'+items.join('')+'</div>';
+ const gap=(title,goal,value,cash=false)=>{
+  if(!Number.isFinite(goal)||(cash&&goal<=0))return card(title,'—','Target missing');
+  const rem=Math.max(0,goal-value),fmt=cash?money:num;
+  if(!rem)return card(title,'Reached','Maintain this result','hit');
+  return card(title,fmt(cash?ceil(rem/left):Math.ceil(rem/left)),fmt(rem)+' still needed');
+ };
+ let out='';
+ if(opt.needs){
+  const stop=isClosed(ym)||left===0?'Billing complete. No further daily requirement.':p.stale?'Waiting for a current report.':!Number.isInteger(n)||!Number.isInteger(d)||n<=0||d<0||left<0?'Check Total Billing Days and No. of Billing Day in the uploads.':'';
+  const lineGap=t.lines*n-a?.lines*d;
+  out+=box('needs','Daily requirements',stop?'Monthly targets':left+' billing day'+(left===1?'':'s')+' left',stop?'<p>'+stop+'</p>':
+   grid([gap('Sales',t.sales,a.sales,true),gap('Collection',t.collection,a.std+(a.cod||0),true),gap('MBC · buyers',t.mbc,a.mbc),gap('CB · net growth',t.cb,a.cb),!Number.isFinite(t.lines)?card('Lines / day','—','Target missing'):card('Lines / day',num(ceil(Math.max(0,lineGap)/left)),'To average '+num(t.lines)+' this month',lineGap<=0?'hit':'')])+
+   '<div class="dailyFoot">Per remaining billing day after '+esc(dLabel(p.asOf))+'. Customer counts round up. Lines use the uploaded month-to-date average.</div>');
+ }
+ if(!opt.results)return out;
+ const yesterday=new Date(Date.parse(now+'T00:00:00Z')-86400000).toISOString().slice(0,10);
+ const keys=snapKeys(ym,id).filter(k=>k<=p.asOf&&k<=yesterday),end=keys.at(-1),cur=S.daily[ym]?.[end]?.[id];
+ const title=end===yesterday?'Yesterday’s achievements':'Latest reported achievements';
+ const wait=msg=>out+box('results',title,end?esc(dLabel(end)):'Through yesterday','<p>'+msg+'</p>');
+ if(!cur||!completeDay(ym,id,end)||!Number.isInteger(cur.billingDay)||cur.billingDay<1)return wait('A complete daily report with a billing day is needed.');
+ const prevKey=keys.slice(0,-1).reverse().find(k=>S.daily[ym][k][id].billingDay===cur.billingDay-1);
+ if(cur.billingDay>1&&(!prevKey||!completeDay(ym,id,prevKey)))return wait('Upload the preceding billing day to see a single day’s movement.');
+ const prev=cur.billingDay===1?{sales:0,std:0,cod:0,cb:0,mbc:0,lines:0}:S.daily[ym][prevKey][id];
+ const delta=(title,v,desc,cash=false)=>card(title,(v<0?'−':v>0?'+':'')+(cash?money:num)(Math.abs(v)),desc,v<0?'down':v>0?'hit':'');
+ return out+box('results',title,esc(dLabel(end))+' · Day '+cur.billingDay,grid([
+  delta('Sales',cur.sales-prev.sales,'Net turnover',true),
+  delta('Collection',cur.std+(cur.cod||0)-prev.std-(prev.cod||0),'Net collected',true),
+  delta('MBC · buyers',cur.mbc-prev.mbc,'Change in buyers'),
+  delta('CB · balance',cur.cb-prev.cb,'Net change'),
+  card('Lines · estimate','≈ '+num(cur.lines*cur.billingDay-prev.lines*(cur.billingDay-1)),'From daily averages')
+ ])+'<div class="dailyFoot">'+(cur.billingDay===1?'First billing day of the month.':'Change since '+esc(dLabel(prevKey))+'.')+' Corrections and returns can reduce the figures.</div>');
+}
+function r2opts(v){return {needs:v?.needs!==false,results:v?.results!==false,...recOptions(v)}}
+function recControls(values,two=false){
+ return '<div class="roChoices">'+Object.entries(two?{...r2labels,...recLabels}:recLabels).map(([key,title])=>'<label class="roChoice"><span>'+title+' <em>Default '+(key==='commission'?'off':'on')+'</em></span><input type="checkbox" role="switch" data-rec="'+key+'" '+((two?r2opts:recOptions)(values)[key]?'checked':'')+'></label>').join('')+'</div>';
 }
 function recDashboard(ym,id,p){
  const opt=layoutNow().recOptions||recOptions();
@@ -4722,7 +4771,7 @@ function recDashboard(ym,id,p){
  }
  const focusBlock=focusPanel();
  const plan=active?'<section><strong>Your action plan</strong><div>Start with the first open priority.</div><div class="rcSteps">'+actions.sort((a,b)=>a.priority-b.priority).map((a,j)=>'<div class="rcAction"><span>'+(j+1)+'</span><div><b>'+a.name+'</b><br>'+a.text+'</div></div>').join('')+'</div></section>':'<section>'+(closed?'Month complete. Review your results above.':'The action plan will resume when complete daily figures are available.')+'</section>';
- return '<div class="rc">'+head+focusBlock+commissionPanel()+part('forecast',forecastPanel)+'<div class="rcGrid">'+cards+'</div>'+part('trend',trendPanel)+reviewBlock+part('plan',plan)+part('quote','<section class="rcEnd"><strong>Every customer counts. Every order matters.</strong><br>One more call, one more visit, one more opportunity.</section>')+'<small>'+(opt.commission?'Commission figures are provisional and subject to month-end validation, credit notes, company policies and management approval.':'The figures displayed in this portal represent Month-to-Date performance against assigned targets and are provided for performance tracking and motivation purposes only. They do not represent confirmed or earned commission, bonus, or incentive amounts. Final incentive eligibility and calculations are subject to month-end validation, applicable company policies, credit notes, quality checks, and management approval.')+'</small></div>';
+ return '<div class="rc">'+head+(layoutNow().two?dayPanels(ym,id,p,opt):'')+focusBlock+commissionPanel()+part('forecast',forecastPanel)+'<div class="rcGrid">'+cards+'</div>'+part('trend',trendPanel)+reviewBlock+part('plan',plan)+part('quote','<section class="rcEnd"><strong>Every customer counts. Every order matters.</strong><br>One more call, one more visit, one more opportunity.</section>')+'<small>'+(opt.commission?'Commission figures are provisional and subject to month-end validation, credit notes, company policies and management approval.':'The figures displayed in this portal represent Month-to-Date performance against assigned targets and are provided for performance tracking and motivation purposes only. They do not represent confirmed or earned commission, bonus, or incentive amounts. Final incentive eligibility and calculations are subject to month-end validation, applicable company policies, credit notes, quality checks, and management approval.')+'</small></div>';
 }
 
 function viewDash() {
@@ -6065,6 +6114,7 @@ const studioKeys=studioSections.map(x=>x[0]);
 const studioFlags=Object.assign({},...studioSections.map(x=>x[2]),layoutTools,layoutPages);
 const studioNew=['message','pace','buyers','debts','calls','mix','atgoal','records','streaks','badges'];
 function studioDefaults(mode='standard'){
+ if(mode==='recommend2')return {...studioDefaults('recommend'),two:true,recOptions:r2opts()};
  if(mode==='recommend'){const v=studioDefaults();v.recommend=true;v.recOptions=recOptions();for(const k in v.flags)v.flags[k]=['dash','account'].includes(k);return v;}
  const hidden=mode==='simple'?['estimate','select','campaign','alert','level','change','journey','recap','buyers','debts','calls','mix','atgoal','records','streaks','badges','message']:mode==='field'?['message','records','streaks','badges','recap','mix','atgoal']:mode==='reward'?['message','debts','calls','buyers']:studioNew;
  const order=mode==='field'?['pace','follow','summary','offers']:mode==='reward'?['summary','offers','wins','mix']:[];
@@ -6073,6 +6123,7 @@ function studioDefaults(mode='standard'){
 function cleanLayout(x){
  const v=studioDefaults();
  if(!x)return v;
+ if(x.recommend===true&&x.two===true)return {...studioDefaults('recommend2'),recOptions:r2opts(x.recOptions)};
  if(x.recommend===true)return {...studioDefaults('recommend'),recOptions:recOptions(x.recOptions)};
  for(const k of Object.keys(studioFlags))if(typeof x.flags?.[k]==='boolean')v.flags[k]=x.flags[k];
  if(Array.isArray(x.order))v.order=[...new Set([...x.order.filter(k=>studioKeys.includes(k)),...studioKeys])];
@@ -6088,9 +6139,9 @@ function studioConfig(){
  const ids=people(sess.ym);if(!isClosed(sess.ym))for(const r of masterRows())if(!ids.includes(r.id)&&live3(sess.ym,r.id))ids.push(r.id);if(!ids.includes(studioPerson))studioPerson=ids.find(id=>person(sess.ym,id).hasData)||ids[0]||'';
  const act=(a,label,cls='')=>`<button class="btn btn-sm ${cls}" type="button" data-act="studio" data-op="${a}">${label}</button>`;
  return `<div class="studio"><section class="card stBar"><div><h3>Consultant dashboard</h3><p class="muted">Save the layout to Turso.</p></div><div class="row">${act('discard','Discard edits')}${act('apply','Save layout','btn-primary')}</div></section>
- <div class="stCols"><div class="card stPicker"><h3>Consultant menu</h3><p class="small muted">Choose desktop and mobile pages. The first visible page opens at sign-in.</p>${studioSwitches(layoutPages)}<hr><h3>Toolbar</h3>${studioSwitches(layoutTools)}<hr><h3>Start with a layout</h3><div class="stPresets">${[['standard','Default'],['simple','Essentials'],['field','Field sales'],['reward','Motivation'],['recommend','Recommend-1']].map(([id,l])=>act(id,l)).join('')}</div>
- <p class="muted small">Recommend-1 keeps My dashboard and My account. Switch individual sections on or off below. Switching away restores the default menu. Other presets change home tiles and order. Expand a section to choose tiles. Use the arrows to move sections.</p>
- <div id="recPanel" hidden><h3>Recommend-1 options</h3><p class="small muted">Commission is off by default. Turn it on to show every consultant their own achieved and remaining commission. Hiding a card keeps its figures available in other sections.</p><b id="recCount"></b>${act('recReset','Restore defaults')}<div id="recList">${recControls(studioDraft.recOptions)}</div></div><div id="sectionChoices">${sectionChoices()}</div>
+ <div class="stCols"><div class="card stPicker"><h3>Consultant menu</h3><p class="small muted">Choose desktop and mobile pages. The first visible page opens at sign-in.</p>${studioSwitches(layoutPages)}<hr><h3>Toolbar</h3>${studioSwitches(layoutTools)}<hr><h3>Start with a layout</h3><div class="stPresets">${[['standard','Default'],['simple','Essentials'],['field','Field sales'],['reward','Motivation'],['recommend','Recommend-1'],['recommend2','Recommend-2']].map(([id,l])=>act(id,l)).join('')}</div>
+ <p class="muted small">Both recommended layouts keep My dashboard and My account. Switch individual sections on or off below. Switching away restores the default menu. Other presets change home tiles and order. Expand a section to choose tiles. Use the arrows to move sections.</p>
+ <div id="recPanel" hidden><h3 id="recTitle">Preset options</h3><p class="small muted">Commission is off by default. Turn it on to show every consultant their own achieved and remaining commission. Hiding a card keeps its figures available in other sections.</p><b id="recCount"></b>${act('recReset','Restore defaults')}<div id="recList">${recControls(studioDraft.recOptions)}</div></div><div id="sectionChoices">${sectionChoices()}</div>
 
  <p class="small muted">These are display preferences. Hidden home metrics can still appear in reports and the assistant.</p></div>
  <div class="card stViewer"><div class="stStatus" id="layoutStatus" role="status"></div><div class="row"><strong>Live preview</strong><select class="input" id="previewName" aria-label="Preview consultant">${ids.map(id=>`<option value="${esc(id)}" ${id===studioPerson?'selected':''}>${esc(nameOf(sess.ym,id))} · ${esc(id)}</option>`).join('')}</select>${act('device',studioPhone?'Wide preview':'Phone preview')}</div>
@@ -6127,12 +6178,16 @@ function updateStudio(){
  for(const k of ['star','select'])$('[data-switch="'+k+'"]').disabled=!keys4.some(k=>d.flags[k]);
  $('#recPanel').hidden=!d.recommend;
  if(d.recommend){
+ $('#recTitle').textContent=(d.two?'Recommend-2':'Recommend-1')+' options';
+ if(!!$('#recList [data-rec=needs]')!==!!d.two)$('#recList').innerHTML=recControls(d.recOptions,d.two);
+ const count=d.two?15:13;
  const total=Object.values(d.recOptions).filter(Boolean).length;
- $('#recCount').textContent=total+' of 13 on · '+(total===12&&!d.recOptions.commission?'Default':'Custom')+' ';
+ $('#recCount').textContent=total+' of '+count+' on · '+(total===count-1&&!d.recOptions.commission?'Default':'Custom')+' ';
  document.querySelectorAll('[data-rec]').forEach(el=>el.checked=d.recOptions[el.dataset.rec]);
  }
  $('#sectionChoices').hidden=!!d.recommend;
- $('[data-op=recommend]').setAttribute('aria-pressed',String(!!d.recommend));
+ $('[data-op=recommend]').setAttribute('aria-pressed',String(!!d.recommend&&!d.two));
+ $('[data-op=recommend2]').setAttribute('aria-pressed',String(!!d.two));
  for(const k of [...Object.keys(layoutPages),...Object.keys(layoutTools)])$('[data-switch="'+k+'"]').disabled=!!d.recommend||k==='account';
  const frame=$('#studioFrame'),ym=sess.ym,id=studioPerson;
  frame.style.maxWidth=studioPhone?'390px':'100%';
@@ -6168,8 +6223,8 @@ return;
  if(i<0||n<0||n>=studioKeys.length)return;
  studioDraft.order.splice(i,1);studioDraft.order.splice(n,0,key);
  }else if(op==='discard'){studioDraft=layoutNow()}
- else if(op==='recReset'){studioDraft.recOptions=recOptions()}
- else if(op==='recommend'){if(!studioDraft.recommend)studioDraft=studioDefaults(op)}
+ else if(op==='recReset'){studioDraft.recOptions=studioDraft.two?r2opts():recOptions()}
+ else if(op==='recommend'||op==='recommend2'){if(!studioDraft.recommend||!!studioDraft.two!==(op==='recommend2'))studioDraft=studioDefaults(op)}
  else if(['standard','simple','field','reward'].includes(op)){
  const next=studioDefaults(op);
  if(!studioDraft.recommend)for(const k of [...Object.keys(layoutTools),...Object.keys(layoutPages)])next.flags[k]=studioDraft.flags[k];
