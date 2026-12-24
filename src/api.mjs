@@ -17,7 +17,9 @@ async function ensureLogins(tx){
  await q(tx,'CREATE TABLE IF NOT EXISTS admin_report_links (person TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, master TEXT UNIQUE NOT NULL REFERENCES sales_master(id))');
  await q(tx,'CREATE TABLE IF NOT EXISTS employee_logins (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, employee_no TEXT UNIQUE NOT NULL COLLATE NOCASE)');
 }
-function publicUser(r){return {id:r.id,username:r.username,name:r.name,role:r.role,pendingPassword:!!r.pending,reservedMaster:r.parked||'',empId:r.wn||'',employeeNo:r.employee_no||'',active:!!r.active,team:r.team,division:r.division,plan:r.plan_group,joined:r.joined,left:r.left_on}}
+const firstLogin=u=>u?.verifier?.startsWith('initial:')===true;
+const stored=u=>firstLogin(u)?u.verifier.slice(8):u.verifier;
+function publicUser(r){return {id:r.id,username:r.username,name:r.name,role:r.role,mustChange:!!r.initial_login,pendingPassword:!!r.pending,reservedMaster:r.parked||'',empId:r.wn||'',employeeNo:r.employee_no||'',active:!!r.active,team:r.team,division:r.division,plan:r.plan_group,joined:r.joined,left:r.left_on}}
 function masterRow(r){return {id:r.id,name:r.name,unit:r.sales_unit,area:r.area_manager,divisionManager:r.division_manager}}
 const one=(o,k)=>o&&Object.hasOwn(o,k)?{[k]:o[k]}:{};
 const mine=(a,key,id,common=false)=>(Array.isArray(a)?a:[]).filter(x=>x?.[key]===id||(common&&!x?.[key]));
@@ -53,7 +55,7 @@ async function login(db,op,p,ip){
   await ensureLogins(tx);
   const us=await rows(tx,'SELECT u.*,e.employee_no FROM users u LEFT JOIN employee_logins e ON e.user_id=u.id WHERE u.username=? COLLATE NOCASE OR e.employee_no=? COLLATE NOCASE OR (e.user_id IS NULL AND u.wn=? COLLATE NOCASE)',[ident,ident,ident]);
   const u=us.length===1?us[0]:null;
-  if(!u||!u.active||u.blocked_until>now||!await verifyPassword(pw,u.verifier)){
+  if(!u||!u.active||u.blocked_until>now||!await verifyPassword(pw,stored(u))){
    const n=(Number(ipState?.failures||0)+1)%5;
    await q(tx,'INSERT INTO login_throttle(key,failures,until_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET failures=excluded.failures,until_at=excluded.until_at',[key,n,n===0?now+900000:0]);
    if(u&&u.blocked_until<=now){const f=(Number(u.failures)+1)%5;await q(tx,'UPDATE users SET failures=?,blocked_until=? WHERE id=?',[f,f===0?now+900000:0,u.id]);}
@@ -62,10 +64,10 @@ async function login(db,op,p,ip){
   await q(tx,'DELETE FROM sessions WHERE expires<=?',[now]);
   await q(tx,'DELETE FROM login_throttle WHERE key=?',[key]);
   await q(tx,'UPDATE users SET failures=0,blocked_until=0 WHERE id=?',[u.id]);
-  const remembered=op==='remember_login',expires=now+(remembered?30*86400000:3600000),token=randomHex(32);
+  const mustChange=firstLogin(u),remembered=!mustChange&&op==='remember_login',expires=now+(mustChange?600000:remembered?30*86400000:3600000),token=randomHex(32);
   const h=await q(tx,'INSERT INTO login_history(person,name,username,wn,started,expires,device,remembered) VALUES(?,?,?,?,?,?,?,?)',[u.id,u.name,u.username,u.employee_no||u.wn,now,expires,clean(p.device).slice(0,150)||'Unknown device',Number(remembered)]);
   await q(tx,'INSERT INTO sessions(digest,person,expires,seen_at,history_id) VALUES(?,?,?,?,?)',[await digest(token),u.id,expires,now,Number(h.lastInsertRowid)]);
-  await tx.commit();return {token,remembered};
+  await tx.commit();return {token,remembered,mustChange};
  }finally{tx.close()}
 }
 const targetCols=['month','wn','name','sales_unit','sales_target','collection_target','cb_target','mbc_target','lines_target','total_billing_days'];
@@ -111,13 +113,13 @@ async function load(tx,u,a){
  const suffix=admin?'':' WHERE wn=?',args=admin?[]:[u.wn];
  // Never include hashes, tokens, other consultants' records or master information for a sales login.
  await ensureLogins(tx);
- state.users=(await rows(tx,'SELECT id,(verifier=\'pending\') AS pending,(SELECT master FROM admin_report_links WHERE person=users.id) AS parked,(SELECT employee_no FROM employee_logins WHERE user_id=users.id) AS employee_no,username,name,role,wn,active,team,division,plan_group,joined,left_on FROM users'+(admin?'':' WHERE id=?')+' ORDER BY username',admin?[]:[u.id])).map(publicUser);
+ state.users=(await rows(tx,'SELECT id,(verifier=\'pending\') AS pending,(substr(verifier,1,8)=\'initial:\') AS initial_login,(SELECT master FROM admin_report_links WHERE person=users.id) AS parked,(SELECT employee_no FROM employee_logins WHERE user_id=users.id) AS employee_no,username,name,role,wn,active,team,division,plan_group,joined,left_on FROM users'+(admin?'':' WHERE id=?')+' ORDER BY username',admin?[]:[u.id])).map(publicUser);
  const master=await rows(tx,'SELECT id,name,sales_unit,area_manager,division_manager FROM sales_master'+(admin?'':' WHERE id=?'),args);
  state.master=Object.fromEntries(master.map(r=>[r.id,masterRow(r)]));
  return {version:exactVersion(a,admin?a.inbox_rev:p?.rev||0),uid:u.id,plan:parse(a.plan),state,
   matrix:await rows(tx,'SELECT '+matrixCols.join(',')+' FROM commission_matrix'),targets:await rows(tx,'SELECT '+targetCols.join(',')+' FROM monthly_targets'+suffix,args),daily:await rows(tx,'SELECT '+dailyCols.join(',')+' FROM daily_figures'+suffix,args)};
 }
-async function provision(tx,masters,ids){
+async function provision(tx,masters,ids,starter){
  if(!Array.isArray(ids))err('Invalid Sales Master list');
  await ensureLogins(tx);
  const current=await rows(tx,'SELECT username,wn FROM users'),taken=new Set(current.map(x=>x.username.toLowerCase())),linked=new Set(current.map(x=>x.wn));
@@ -132,9 +134,11 @@ async function provision(tx,masters,ids){
   let login=base,n=2;while(taken.has(login))login=base+'.'+n++;
   taken.add(login);fresh.push({id:crypto.randomUUID(),login,name:m.name,wn:key,team:m.area_manager,division:m.division_manager});
  }
+ const initial=starter?'initial:'+await makeVerifier(starter):'pending';
+ const waiting=starter?await q(tx,"UPDATE users SET active=1,verifier=?,failures=0,blocked_until=0 WHERE role='sales' AND active=0 AND verifier='pending' AND wn IN (SELECT value FROM json_each(?))",[initial,JSON.stringify(ids)]):null;
  for(let j=0;j<fresh.length;j+=250)await q(tx,`INSERT INTO users(id,username,name,role,wn,active,verifier,team,division)
- SELECT json_extract(value,'$.id'),json_extract(value,'$.login'),json_extract(value,'$.name'),'sales',json_extract(value,'$.wn'),0,'pending',json_extract(value,'$.team'),json_extract(value,'$.division') FROM json_each(?)`,[JSON.stringify(fresh.slice(j,j+250))]);
- return fresh.length;
+ SELECT json_extract(value,'$.id'),json_extract(value,'$.login'),json_extract(value,'$.name'),'sales',json_extract(value,'$.wn'),?,?,json_extract(value,'$.team'),json_extract(value,'$.division') FROM json_each(?)`,[Number(!!starter),initial,JSON.stringify(fresh.slice(j,j+250))]);
+ return fresh.length+Number(waiting?.rowsAffected||0);
 }
 async function addMasters(tx,input){
  if(!obj(input))err('Invalid Sales Master');
@@ -149,7 +153,7 @@ async function addMasters(tx,input){
  for(let i=0;i<fresh.length;i+=500)await q(tx,`INSERT INTO sales_master(id,identity_key,name,sales_unit,area_manager,division_manager)
  SELECT json_extract(value,'$.id'),json_extract(value,'$.key'),json_extract(value,'$.name'),json_extract(value,'$.unit'),json_extract(value,'$.area'),json_extract(value,'$.division') FROM json_each(?)`,[JSON.stringify(fresh.slice(i,i+500))]);
 }
-async function save(tx,u,a,expected,p){
+async function save(tx,u,a,expected,p,starter){
  const admin=u.role==='admin',old=admin?null:await first(tx,'SELECT rev,payload FROM personal WHERE user_id=? AND wn=?',[u.id,u.wn]),personalRev=Number(old?.rev||0);
  if(expected!==exactVersion(a,admin?a.inbox_rev:personalRev))err('Newer data exists. Refresh and repeat the last change.',409);
  if(!obj(p))err('Invalid save');
@@ -157,7 +161,7 @@ async function save(tx,u,a,expected,p){
   if(!obj(p.app)||!obj(p.app.settings))err('Missing settings');
   const app={...p.app};await addMasters(tx,app.master||{});delete app.master;delete app.users;delete app.targets;delete app.daily;delete app.matrices;
   const masters=new Map((await rows(tx,'SELECT * FROM sales_master')).map(r=>[r.id,r]));
-  const created=p.provision?await provision(tx,masters,p.provision):0;
+  const created=p.provision?await provision(tx,masters,p.provision,starter):0;
   if(p.matrix!==undefined){if(!Array.isArray(p.matrix)||!p.matrix.length)err('Keep at least one matrix');p.matrix.forEach(checkMatrix);await replaceTable(tx,'commission_matrix',matrixCols,p.matrix);}
   if(p.targets!==undefined){if(!Array.isArray(p.targets))err('Invalid monthly target snapshot');p.targets.forEach(r=>checkReport(r,'targets',masters));await replaceTable(tx,'monthly_targets',targetCols,p.targets);}
   if(p.daily!==undefined){if(!Array.isArray(p.daily))err('Invalid daily snapshot');p.daily.forEach(r=>checkReport(r,'daily',masters));await replaceTable(tx,'daily_figures',dailyCols,p.daily);}
@@ -167,7 +171,7 @@ async function save(tx,u,a,expected,p){
   }
   // Keep all master rows on server; no client can remove or rewrite an existing master by omitting it.
   await q(tx,'UPDATE shared SET app=?, rev=rev+1 WHERE singleton=1',[JSON.stringify(app)]);
-  return {created,version:exactVersion({rev:Number(a.rev)+1},a.inbox_rev)};
+  return {created,temporary:!!starter,version:exactVersion({rev:Number(a.rev)+1},a.inbox_rev)};
  }
  if(['app','matrix','targets','daily','master','users','matrices','patches'].some(k=>Object.hasOwn(p,k)))err('Administrator access required',403);
  const personal={};for(const k of ['goals','goalNames','todo','notes','called','commit','seen'])if(obj(p[k]))personal[k]=p[k];
@@ -199,6 +203,7 @@ async function account(tx,u,a,expected,p){
  const nextRole=action==='edit'?(p.role||kind):kind;
  if(!['sales','admin'].includes(nextRole))err('Unknown role');
  const changing=nextRole!==kind;
+ if(changing&&nextRole==='admin'&&(firstLogin(target)||target.verifier==='pending'))err('Set a private password before promotion.');
  if(changing&&target.id===u.id)err('You cannot change your own role.');
  if(changing&&nextRole==='admin'&&p.confirmAdmin!==true)err('Confirm administrator access.');
  const parked=async key=>first(tx,'SELECT person FROM admin_report_links WHERE master=?',[key]);
@@ -302,18 +307,22 @@ async function history(tx,u,p){
  const r=await rows(tx,'SELECT * FROM login_history WHERE '+conditions.join(' AND ')+' ORDER BY id DESC LIMIT 201',args);
  return {asof:iso(asof),rows:r.map(h=>{const ended=h.ended!=null&&h.ended<=asof,expired=h.expires<=asof,end=ended?Math.min(h.ended,h.expires):expired?h.expires:null;return {id:String(h.id),name:h.name,username:h.username,wn:h.wn,start:iso(h.started),end:iso(end),device:h.device,remembered:!!h.remembered,status:ended?h.reason:expired?'Expired':'Signed in',seconds:Math.max(0,Math.floor(((end??asof)-h.started)/1000))}})};
 }
-export async function handle(db,body,ip='unknown'){
+export async function handle(db,body,ip='unknown',starter=''){
  if(!obj(body)||typeof body.op!=='string')err('Invalid request');
  const {op,expected,session_key}=body,p=body.payload??{};if(!obj(p))err('Invalid payload');
  if(op==='login'||op==='remember_login')return login(db,op,p,ip);
  const tx=await db.transaction('write');
  try{
   const u=await getUser(tx,session_key),a=await first(tx,'SELECT * FROM shared WHERE singleton=1');if(!a)err('Run Turso_Setup.sql first',503);
+  if(firstLogin(u)&&!['change_password','logout'].includes(op))err('Change your temporary password before opening the portal.',403);
   let r;
   if(['heartbeat','load','login_activity'].includes(op)&&Number(u.seen_at)<Date.now()-15000)await q(tx,'UPDATE sessions SET seen_at=? WHERE digest=?',[Date.now(),u.digest]);
   if(op==='load')r=await load(tx,u,a);
-  else if(op==='save')r=await save(tx,u,a,expected,p);
-  else if(op==='account')r=await account(tx,u,a,expected,p);
+  else if(op==='save')r=await save(tx,u,a,expected,p,starter);
+  else if(op==='account'){
+   if(starter&&p.password===starter)err('Use a private password for manual account changes.');
+   r=await account(tx,u,a,expected,p);
+  }
   else if(op==='heartbeat'||op==='ping')r={ok:true};
   else if(op==='logout'){await revoke(tx,u.id,'Signed out',u.digest);r={ok:true};}
   else if(op==='login_activity')r=await activity(tx,u);
@@ -321,8 +330,8 @@ export async function handle(db,body,ip='unknown'){
   else if(op==='revoke_sessions'){requireAdmin(u);const n=await revoke(tx,String(p.user_id),'Forced logout');r={ok:true,removed:n,self:p.user_id===u.id};}
   else if(op==='change_password'){
    if(u.blocked_until>Date.now())r={error:'Too many attempts. Wait 15 minutes.'};
-   else if(!validPassword(p.new_password)||p.new_password===p.current_password)r={error:'Choose a different valid password (at least 6 characters).'};
-   else if(!await verifyPassword(p.current_password,u.verifier)){
+   else if(!validPassword(p.new_password)||p.new_password===starter||p.new_password===p.current_password)r={error:'Choose a different valid password (at least 6 characters).'};
+   else if(!await verifyPassword(p.current_password,stored(u))){
     const f=(Number(u.failures)+1)%5;await q(tx,'UPDATE users SET failures=?,blocked_until=? WHERE id=?',[f,f===0?Date.now()+900000:0,u.id]);r={error:'Current password is incorrect.'};
    }else{await q(tx,'UPDATE users SET verifier=?,failures=0,blocked_until=0 WHERE id=?',[await makeVerifier(p.new_password),u.id]);await revoke(tx,u.id,'Password changed');r={ok:true};}
   }else err('Unsupported action');

@@ -40,7 +40,7 @@ const service = {
     const body=JSON.parse(raw);
     if(!env.TURSO_DATABASE_URL||!env.TURSO_AUTH_TOKEN)return Response.json({message:'Database secrets have not been configured.'},{status:503});
     db=createClient({url:env.TURSO_DATABASE_URL,authToken:env.TURSO_AUTH_TOKEN});
-    const result=await handle(db,body,request.headers.get('CF-Connecting-IP')||'unknown');
+    const result=await handle(db,body,request.headers.get('CF-Connecting-IP')||'unknown',env.SALES_TEMP_PASSWORD||'');
     return Response.json(result,{headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
    }catch(e){
     const status=e.status||500;
