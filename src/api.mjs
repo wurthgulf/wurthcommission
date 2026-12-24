@@ -61,7 +61,7 @@ async function managerRequest(tx,u,op,p,starter){
  if(op==='load'||op==='manager_note'){
   const cfg=parse((await first(tx,'SELECT app FROM shared WHERE singleton=1')).app);
   const allowed=cfg.office?.[u.role]!==false&&(notesOn(cfg)||cfg.office?.library?.some(x=>x.layout?.recOptions?.inbox));
-  if(op==='load')return managerData(tx,u,allowed);
+  if(op==='load'){const snapshot=await managerData(tx,u,allowed);snapshot.state.managerData.coachEnabled=!!policy7(cfg.office||{},u.role).enabled;return snapshot}
   if(!allowed)err('Manager messages are disabled.',403);
   const body=typeof p.body==='string'?p.body.trim():'';
   if(!month(p.period)||!body||body.length>500||typeof p.wn!=='string')err('Check month, recipient and message length.');
@@ -219,7 +219,7 @@ async function load(tx,u,a){
  }else{
  const div=(await first(tx,'SELECT division_manager FROM sales_master WHERE id=?',[u.wn]))?.division_manager;
  state.settings.consultantLayout=effective(shared,u.wn,div);
- state.office={ai:!!office.ai&&office.salesAI!==false,notice:office.notice,amber:office.amber,green:office.green,race:office.race};
+ state.office={ai:!!policy7(office,u.role).enabled,collectionAI:policy7(office,u.role).features.includes("collection"),notice:office.notice,amber:office.amber,green:office.green,race:office.race};
  }
  if(!admin&&notesOn(state)){
   await ensureNotes(tx);
@@ -446,6 +446,11 @@ export async function handle(db,body,ip='unknown',starter='',env={}){
   if(u.role==='admin'&&env.ADMIN_TOTP_KEYS){
    if(!await first(tx,"SELECT name FROM sqlite_master WHERE name='mfa_sessions'")||!await first(tx,'SELECT token FROM mfa_sessions WHERE token=? AND stamp=?',[u.digest,await digest(env.ADMIN_TOTP_KEYS)]))err('Sign in with your authenticator',401)
   }
+  if(isMgr(u)&&op==='coach'){
+   if(firstLogin(u))err('Change your temporary password first.',403);
+   const cfg=await first(tx,'SELECT app FROM shared WHERE singleton=1');
+   return await coach(tx,u,p,cfg,env)
+  }
   if(isMgr(u)){const result=await managerRequest(tx,u,op,p,starter);await tx.commit();return result}
   const a=await first(tx,'SELECT * FROM shared WHERE singleton=1');if(!a)err('Run Turso_Setup.sql first',503);
   if(firstLogin(u)&&!['change_password','logout'].includes(op))err('Change your temporary password before opening the portal.',403);
@@ -500,28 +505,121 @@ function effective(app,id,division){
  if(layout.recOptions&&b.schedule&&(!b.approved||!date(b.release)||dubaiToday()<b.release))layout.recOptions.commission=false;
  return layout
 }
-async function coach(tx,u,p,a,env){
- const b=parse(a.app).office||{};
- const probe=p.test===true;
- if(probe)requireAdmin(u);
- if(!['admin','sales'].includes(u.role)||!b.ai||u.role==='sales'&&b.salesAI===false||(!probe&&!month(p.month)))err('Coaching unavailable',403);
- const nv=p.provider==='nim';if(!nv&&p.provider!=='router')err('Unknown provider');
- const key=nv?env.NVIDIA_API_KEY:env.OPENROUTER_API_KEY,model=nv?env.NVIDIA_MODEL:env.OPENROUTER_MODEL;
- if(!key||!model)err('Configure this provider’s key and model in the Worker.',503);
- const r=probe?null:u.role==='admin'?await first(tx,'SELECT max(d.report_date) AS report_date,sum(d.collected_amount) AS collected_amount,sum(d.cod_advance) AS cod_advance,sum(t.collection_target) AS goal,min(d.billing_day) AS billing_day,min(t.total_billing_days) AS days FROM daily_figures d JOIN monthly_targets t ON t.wn=d.wn AND t.month=? WHERE d.report_date=(SELECT max(report_date) FROM daily_figures WHERE substr(report_date,1,7)=?) AND t.collection_target>0 HAVING min(d.billing_day)=max(d.billing_day) AND min(t.total_billing_days)=max(t.total_billing_days)',[p.month+'-01',p.month]):await first(tx,'SELECT d.*,t.total_billing_days AS days,t.collection_target AS goal FROM daily_figures d JOIN monthly_targets t ON t.wn=d.wn AND t.month=? WHERE d.wn=? AND substr(report_date,1,7)=? ORDER BY report_date DESC LIMIT 1',[p.month+'-01',u.wn,p.month]);
- if(!probe&&(parse(a.app).closed?.[p.month]||!r||!(r.goal>0&&r.billing_day>0&&r.days>r.billing_day)||r.collected_amount==null||r.report_date>dubaiToday()))err('An open billing period with a valid collection target and report is required.');
- await q(tx,'CREATE TABLE IF NOT EXISTS coach_limit(person TEXT PRIMARY KEY,day TEXT,n INTEGER)');
- if(!(await q(tx,'INSERT INTO coach_limit VALUES(?,?,1) ON CONFLICT(person) DO UPDATE SET day=excluded.day,n=CASE WHEN day=excluded.day THEN n+1 ELSE 1 END WHERE day<>excluded.day OR n<10',[u.id,dubaiToday()])).rowsAffected)err('Daily coaching limit reached.',429);
- const payload=probe?null:{percentCollected:Math.round(100*(Number(r.collected_amount)+Number(r.cod_advance||0))/r.goal),billingDaysRemaining:r.days-r.billing_day,percentTimeElapsed:Math.round(100*r.billing_day/r.days)};
- await tx.commit();
+const topics7={
+ daily:'Give a prioritized daily action plan across KPIs with three measurable next steps.',
+ sales:'Suggest sales improvement actions and how to close the sales pace gap.',
+ collection:'Give three courteous invoice collection actions. Avoid assumptions about individual debts.',
+ customers:'Suggest ways to improve buying customers (MBC) and customer balance (CB).',
+ lines:'Coach on increasing average order lines per day through relevant product combinations.',
+ risk:'Explain month-end sales and collection risk using the linear forecast, with recovery actions.',
+ support:'Suggest supportive coaching for the flagged pace gaps. Never judge people or suggest employment decisions.',
+ draft:'Draft only a short encouraging message to this consultant with a concrete priority, under 400 characters. No greeting name.',
+ team:'Explain team performance against billing pace and prioritize two actions.',
+ compare:'Compare the supplied groups using their numbered aliases. Explain differences in pace and coverage.',
+ summary:'Write a brief management summary with progress, risks and next steps.',
+ chat:'Answer the user question using only the supplied performance data.'};
+function policy7(b,role){
+ const c=b.coach7||{},rules=c.roles?.[role]||{},manager=['area_manager','division_manager'].includes(role);
+ const enabled=!!b.ai&&(role!=='sales'||b.salesAI!==false)&&(rules.enabled??!manager);
+ const features=Object.keys(topics7).filter(k=>!(role==='sales'&&['support','draft','team','compare','summary'].includes(k))&&!(role==='area_manager'&&k==='compare')&&rules[k]!==false);
+ const limit=Number(rules.limit);
+ return {enabled,features,limit:Number.isInteger(limit)&&limit>=1&&limit<=100?limit:10,provider:c.provider==='nim'?'nim':'router',fallback:c.fallback===true}
+}
+function model7(nv,b,env){
+ const model=String(nv?(b.coach7?.nimModel||env.NVIDIA_MODEL||''):env.OPENROUTER_MODEL||'').trim().replace(/^["']|["']$/g,'').trim();
+ const key=String(nv?env.NVIDIA_API_KEY||'':env.OPENROUTER_API_KEY||'').trim().replace(/^Bearer\s+/i,'');
+ return {model,key}
+}
+async function provider7(nv,b,env,prompt,probe){
+ const {key,model}=model7(nv,b,env),name=nv?'NVIDIA NIM':'OpenRouter';
+ if(!model||!key||/\s|:.*\/\//.test(model))err(name+' needs a key and the exact chat model ID.',503);
  try{
- const res=await fetch(nv?'https://integrate.api.nvidia.com/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions',{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,max_tokens:400,messages:[{role:'user',content:probe?'Reply only with OK.':'Give three concise, practical and courteous invoice collection actions in '+(p.ar===true?'Arabic':'English')+'. No assumptions about individual debts, discounts, legal threats or invented figures. Use these aggregate performance indicators only. '+JSON.stringify(payload)}]})});
- if(!res.ok)err('Provider returned HTTP '+res.status+'. Check model, credits and key.',502);
+ const res=await fetch(nv?'https://integrate.api.nvidia.com/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions',{method:'POST',redirect:'error',signal:AbortSignal.timeout(25000),headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,max_tokens:probe?400:1000,messages:[{role:'user',content:prompt}]})});
+ if(!res.ok)err(name+' HTTP '+res.status+'. '+(res.status===404?'Model or route unavailable. Check the exact hosted chat model ID in AI Settings.':res.status===429?'Provider rate limit reached.':'Check provider access, model and credits.'),502);
  const advice=(await res.json()).choices?.[0]?.message?.content;
- if(typeof advice!=='string'||!advice.trim())err('Provider returned no advice.',502);
- if(probe)return {ok:true};
- return {advice:advice.slice(0,2000),asOf:r.report_date}
- }catch(e){if(e.status===502)throw e;err('AI service unavailable. Try later.',502)}
+ if(typeof advice!=='string'||!advice.trim())err(name+' returned no text. Try another chat model.',502);
+ return advice.trim().slice(0,5000)
+ }catch(e){if(e.status===502)throw e;err(name+' timed out or returned an unreadable response.',502)}
+}
+async function catalog7(env){
+ const {key}=model7(true,{},env);
+ if(!key)err('Missing NVIDIA_API_KEY',503);
+ try{
+ const res=await fetch('https://integrate.api.nvidia.com/v1/models',{redirect:'error',signal:AbortSignal.timeout(12000),headers:{Authorization:'Bearer '+key}});
+ if(!res.ok)err('NVIDIA catalogue HTTP '+res.status+'. Enter the model ID manually from NVIDIA Build.',502);
+ const models=(await res.json()).data.map(x=>x.id).filter(x=>typeof x==='string'&&/^[a-z0-9._/-]{1,160}$/i.test(x)).sort();
+ if(!models.length)err('No models found.',502);
+ return {models}
+ }catch(e){if(e.status===502)throw e;err('Catalogue unavailable. Copy the hosted chat model ID from NVIDIA Build.',502)}
+}
+async function facts7(tx,u,p,feature){
+ const scope=u.role==='sales'?' AND s.id=?':isMgr(u)?' AND s.division_manager=?'+(u.role==='area_manager'?' AND s.area_manager=?':''):'';
+ const args=u.role==='sales'?[u.wn]:isMgr(u)?[u.division,...(u.role==='area_manager'?[u.area]:[])]:[];
+ const data=await rows(tx,`WITH scoped AS (SELECT s.id,s.name,s.sales_unit,s.area_manager,s.division_manager,d.report_date,d.billing_day,d.turnover,d.collected_amount,d.cod_advance,d.mbc,d.cb,d.avg_lines,t.total_billing_days,t.sales_target,t.collection_target,t.mbc_target,t.cb_target,t.lines_target FROM sales_master s JOIN daily_figures d ON d.wn=s.id LEFT JOIN monthly_targets t ON t.wn=s.id AND t.month=? WHERE d.report_date BETWEEN ? AND ? AND d.report_date<=? ${scope} ) SELECT *, (SELECT count(DISTINCT id) FROM scoped) AS reporting FROM scoped WHERE report_date=(SELECT max(report_date) FROM scoped) ORDER BY id`,[p.month+'-01',p.month+'-01',p.month+'-31',dubaiToday(),...args]);
+ if(!data.length)err('No daily reports in your scope for this month. Check the reporting month and upload date.',422);
+ if(p.wn&&!data.some(x=>x.id===p.wn))err('No report on the latest date for this selection in your assigned scope.',403);
+ if(feature==='draft'&&!p.wn)err('Choose one consultant for the draft.');
+ const asOf=data[0]?.report_date;
+ const latest=data.filter(x=>x.report_date===asOf&&(!p.wn||x.id===p.wn));
+ const matched=latest.filter(x=>x.billing_day>0&&x.total_billing_days>=x.billing_day);
+ if(!matched.length)err('No matched reports on the latest date. Check the month, monthly targets, billing days and daily upload.',422);
+ const round=n=>Math.round(n*10)/10;
+ function metric(group,val,goal,rate=false){
+ let total=0,actual=0,expected=0,forecast=0,count=0;
+ for(const x of group){
+ if(!(x[goal]>0)||!Number.isFinite(x[val]))continue;
+ const a=x[val]+(val==='collected_amount'?Number(x.cod_advance||0):0),f=rate?1:x.billing_day/x.total_billing_days;
+ actual+=a;total+=x[goal];expected+=x[goal]*f;forecast+=a/f;count++;
+ }
+ return count?{achievedPct:round(100*actual/total),pacePct:round(100*actual/expected),projectedPct:round(100*forecast/total),count}:null
+ }
+ function roll(g){
+ const left=g.map(x=>x.total_billing_days-x.billing_day);
+ const c=metric(g,'collected_amount','collection_target');
+ const vals={percentCollected:c?Math.round(c.achievedPct):null,billingDaysRemaining:Math.min(...left)===Math.max(...left)?left[0]:[Math.min(...left),Math.max(...left)],percentTimeElapsed:Math.round(100*g.reduce((s,x)=>s+x.billing_day/x.total_billing_days,0)/g.length)};
+ if(feature==='collection')return vals;
+ return {...vals,staff:g.length,sales:metric(g,'turnover','sales_target'),collection:c,MBC:metric(g,'mbc','mbc_target'),CB:metric(g,'cb','cb_target'),lines:metric(g,'avg_lines','lines_target',true)}
+ }
+ const facts=roll(matched),legend=[];
+ if(feature==='collection'&&facts.percentCollected===null)err('Check positive collection targets and actuals.',422);
+ if(feature==='support'){
+ const gaps=matched.map(x=>({x,v:roll([x])})).filter(({v})=>[v.sales,v.collection].some(z=>z&&z.pacePct<100));
+ facts.belowPace=gaps.length;
+ facts.examples=gaps.slice(0,12).map(({x,v},i)=>{const alias='SC'+(i+1);legend.push(alias+' · '+x.name+' / '+x.sales_unit);return {alias,...v}})
+ }
+ if(feature==='compare'){
+ const grouped=new Map();
+ for(const x of matched){const k=u.role==='admin'?x.division_manager:x.area_manager;if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(x)}
+ if(grouped.size<2)err('At least two reporting groups with matched data are needed.',422);
+ facts.groups=Array.from(grouped,([k,g],i)=>{const alias='Group '+(i+1);legend.push(alias+' · '+(k||'Unassigned'));return {alias,...roll(g)}})
+ }
+ return {asOf,facts,legend,coverage:matched.length+' of '+latest.length+' latest rows matched · '+data[0].reporting+' reporting this month'}
+}
+async function coach(tx,u,p,a,env){
+ const app=parse(a.app),b=app.office||{},cfg=policy7(b,u.role),probe=p.test===true,feature=p.feature??'collection';
+ if(probe||p.catalog)requireAdmin(u);
+ if(p.info){await tx.commit();return cfg}
+ if(p.catalog){await tx.commit();return catalog7(env)}
+ if(!cfg.enabled||(!probe&&!cfg.features.includes(feature)))err('Coaching unavailable for this role or topic.',403);
+ const provider=p.provider||cfg.provider;
+ if(!['nim','router'].includes(provider))err('Unknown provider');
+ if(!probe&&(!month(p.month)||app.closed?.[p.month]))err('Select an open reporting month.');
+ if(feature==='chat'&&(!clean(p.question)||clean(p.question).length>700))err('Enter a question of up to 700 characters.');
+ let r;
+ try{
+ if(!probe)r=await facts7(tx,u,p,feature);
+ await q(tx,'CREATE TABLE IF NOT EXISTS coach_limit(person TEXT PRIMARY KEY,day TEXT,n INTEGER)');
+ const d=dubaiToday(),row=await first(tx,'SELECT day,n FROM coach_limit WHERE person=?',[u.id]);
+ const n=row?.day===d?Number(row.n):0;
+ if(n>=cfg.limit)err('Daily coaching limit reached.',429);
+ await q(tx,'INSERT OR REPLACE INTO coach_limit(person,day,n) VALUES(?,?,?)',[u.id,d,n+1]);
+ await tx.commit()
+ }catch(e){if(e.status)throw e;console.error('Coach report or quota',e.code||e.name);err('Unable to read the coaching report or usage counter. Check Worker logs for Coach report or quota.',503)}
+ const prompt=probe?'Reply only with OK.':'You are a sales performance coach. '+topics7[feature]+' Respond in '+(p.ar?'Arabic':'English')+'. Use at most 150 words. No invented amounts, names, threats, employment judgments or commission advice. Use only available indicators. Null means missing. Forecast is linear, not guaranteed. Pace compares actual to prorated targets, except average lines. CB projections are indicative. Use numbered aliases exactly. '+JSON.stringify(r.facts)+(feature==='chat'?' Question: '+clean(p.question):'');
+ let used=provider,advice;
+ try{advice=await provider7(used==='nim',b,env,prompt,probe)}
+ catch(e){if(probe||!cfg.fallback||!p.allowFallback)throw e;used=provider==='nim'?'router':'nim';advice=await provider7(used==='nim',b,env,prompt,false)}
+ return probe?{ok:true}:{advice,asOf:r.asOf,provider:used,legend:r.legend,coverage:r.coverage}
 }
 async function snapshot(tx,u,rev){
  await q(tx,'CREATE TABLE IF NOT EXISTS report_snapshots(slot INTEGER PRIMARY KEY,created INTEGER,author TEXT)');
