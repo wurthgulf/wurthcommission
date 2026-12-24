@@ -276,6 +276,33 @@ async function addMasters(tx,input){
  for(let i=0;i<fresh.length;i+=500)await q(tx,`INSERT INTO sales_master(id,identity_key,name,sales_unit,area_manager,division_manager)
  SELECT json_extract(value,'$.id'),json_extract(value,'$.key'),json_extract(value,'$.name'),json_extract(value,'$.unit'),json_extract(value,'$.area'),json_extract(value,'$.division') FROM json_each(?)`,[JSON.stringify(fresh.slice(i,i+500))]);
 }
+async function fillEmployeeNumbers(tx,masters,updates){
+ if(!Array.isArray(updates))err('Invalid WN assignments.');
+ if(!updates.length)return 0;
+ await ensureLogins(tx);
+ const byKey=new Map([...masters.values()].map(m=>[m.identity_key,m.id]));
+ const accounts=await rows(tx,'SELECT u.id,u.wn,u.username,u.role,e.employee_no FROM users u LEFT JOIN employee_logins e ON e.user_id=u.id');
+ const linked=new Map(accounts.filter(u=>u.wn).map(u=>[u.wn,u])),owners=new Map(),added=new Map();
+ for(const u of accounts){
+  owners.set(u.username.toUpperCase(),u.id);
+  if(u.employee_no)owners.set(u.employee_no.toUpperCase(),u.id)
+ }
+ for(const m of await rows(tx,'SELECT username FROM manager_access'))owners.set(m.username.toUpperCase(),null);
+ for(const entry of updates){
+  if(!obj(entry)||typeof entry.number!=='string'||!clean(entry.name)||!clean(entry.unit))err('Incomplete WN assignment.');
+  const number=clean(entry.number).toUpperCase(),id=byKey.get(masterKey(entry.name,entry.unit)),u=linked.get(id);
+  if(!/^WN[0-9]{8}$/.test(number))err('WN must have exactly eight digits.');
+  if(!u||u.role!=='sales')err('No matching consultant login. Check Name and Sales Unit.');
+  if(owners.has(number)&&owners.get(number)!==u.id)err('WN belongs to another account.');
+  if(/^WN[0-9]{8}$/i.test(u.username)&&u.username.toUpperCase()!==number)err('Username is a different WN. Check Users.');
+  const previous=u.employee_no||added.get(u.id);
+  if(previous&&previous.toUpperCase()!==number)err('Existing or conflicting WN. Check Users.');
+  if(!previous){added.set(u.id,number);owners.set(number,u.id)}
+ }
+ const pairs=[...added];
+ for(let i=0;i<pairs.length;i+=400)await q(tx,"INSERT INTO employee_logins(user_id,employee_no) SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]') FROM json_each(?)",[JSON.stringify(pairs.slice(i,i+400))]);
+ return added.size
+}
 async function save(tx,u,a,expected,p,starter){
  const admin=u.role==='admin',old=admin?null:await first(tx,'SELECT rev,payload FROM personal WHERE user_id=? AND wn=?',[u.id,u.wn]),personalRev=Number(old?.rev||0);
  if(expected!==exactVersion(a,admin?a.inbox_rev:personalRev))err('Newer data exists. Refresh and repeat the last change.',409);
@@ -288,6 +315,7 @@ async function save(tx,u,a,expected,p,starter){
   const secrets=[];await addMasters(tx,app.master||{});delete app.master;delete app.managers;delete app.users;delete app.targets;delete app.daily;delete app.matrices;
   const masters=new Map((await rows(tx,'SELECT * FROM sales_master')).map(r=>[r.id,r]));
   const created=p.provision?await provision(tx,masters,p.provision,starter,app.office,secrets):0;
+  const wnAdded=await fillEmployeeNumbers(tx,masters,p.wnUpdates??[]);
   if(p.matrix!==undefined){if(!Array.isArray(p.matrix)||!p.matrix.length)err('Keep at least one matrix');p.matrix.forEach(checkMatrix);await replaceTable(tx,'commission_matrix',matrixCols,p.matrix);}
   if(p.targets!==undefined){if(!Array.isArray(p.targets))err('Invalid monthly target snapshot');p.targets.forEach(r=>checkReport(r,'targets',masters));await replaceTable(tx,'monthly_targets',targetCols,p.targets);}
   if(p.daily!==undefined){if(!Array.isArray(p.daily))err('Invalid daily snapshot');p.daily.forEach(r=>checkReport(r,'daily',masters));await replaceTable(tx,'daily_figures',dailyCols,p.daily);}
@@ -297,9 +325,9 @@ async function save(tx,u,a,expected,p,starter){
   }
   // Keep all master rows on server; no client can remove or rewrite an existing master by omitting it.
   await q(tx,'UPDATE shared SET app=?, rev=rev+1 WHERE singleton=1',[JSON.stringify(app)]);
-  return {created,...(p.matrix||p.targets||p.daily||p.patches?{copies:await rows(tx,'SELECT * FROM report_snapshots ORDER BY created DESC')}:{}),...(secrets.length?{secrets}:{}),temporary:!!starter||!!app.office.unique,version:exactVersion({rev:Number(a.rev)+1},a.inbox_rev)};
+  return {created,...(p.wnUpdates?{wnAdded}:{}),...(p.matrix||p.targets||p.daily||p.patches?{copies:await rows(tx,'SELECT * FROM report_snapshots ORDER BY created DESC')}:{}),...(secrets.length?{secrets}:{}),temporary:!!starter||!!app.office.unique,version:exactVersion({rev:Number(a.rev)+1},a.inbox_rev)};
  }
- if(['app','matrix','targets','daily','master','users','matrices','patches'].some(k=>Object.hasOwn(p,k)))err('Administrator access required',403);
+ if(['app','matrix','targets','daily','master','users','matrices','patches','wnUpdates','provision'].some(k=>Object.hasOwn(p,k)))err('Administrator access required',403);
  const personal={};for(const k of ['goals','goalNames','todo','notes','called','commit','seen'])if(obj(p[k]))personal[k]=p[k];
  if(JSON.stringify(personal).length>180000)err('Personal data limit exceeded');
  await q(tx,'INSERT INTO personal(user_id,wn,rev,payload) VALUES(?,?,?,?) ON CONFLICT(user_id,wn) DO UPDATE SET rev=excluded.rev,payload=excluded.payload',[u.id,u.wn,personalRev+1,JSON.stringify(personal)]);

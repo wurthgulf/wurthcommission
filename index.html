@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-1azbedj30jGqkb2aUdCPyp0tX0Dudljz+5acIZGwiGM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-PwGuoknAErADSuaY83JuuBz9scoj7OolF7F6dkiW6yo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -1571,8 +1571,8 @@ async function api(action,extra={}){
  if(action==='save'){
   args.expected=extra.version;
   if(me().role==='admin'){
-   const {matrices,targets,daily,users,provision,ops6,...app}=extra.state;
-   args.payload={app,provision};snapshot={};
+   const {matrices,targets,daily,users,provision,wnUpdates,ops6,...app}=extra.state;
+   args.payload={app,provision,wnUpdates};snapshot={};
    for(const [type,data] of Object.entries({matrix:matrices,targets,daily})){
     snapshot[type]=JSON.stringify(data);
     if(baseline[type]!==snapshot[type]){
@@ -1616,13 +1616,14 @@ async function flushPilot(){
  while(dirty){
  dirty=false;
  const state=me().role==='admin'?{...S,users:undefined}:Object.fromEntries(['notes','todo','called','commit','seen','goals','goalNames','queries','recovery'].map(k=>[k,S[k]]));
- delete S.provision;
+ delete S.provision;delete S.wnUpdates;
  const response=await api('save',{state,version:revision});revision=response.version;
  if(response.copies&&S.ops6)S.ops6.copies=response.copies;if(response.secrets?.length)secrets6(response.secrets);if(state.provision){
-  if(!Number.isInteger(response.created))throw Error('Deploy the updated Worker, then upload Sales Master again.');
+  if(!Number.isInteger(response.created)||(state.wnUpdates?.length&&!Number.isInteger(response.wnAdded)))throw Error('Deploy the updated Worker, then upload Sales Master again.');
   const loaded=await requestSB('/rest/v1/rpc/commission_api',{op:'load',session_key:access});if(loaded.uid!==sess.uid)throw Error('Sign in again.');S.users=loaded.state.users;
-  if(sess.view==='users')render();
-  toast(response.created+(response.temporary?' consultant logins ready. Password change required.':' pending accounts. Set passwords under Users.'));
+  if(['users','uploads','targetsDB','figuresDB'].includes(sess.view))render();
+  if(state.wnUpdates?.length)toast((response.wnAdded??0)+' WN number(s) added.');
+  if(response.created)toast(response.created+(response.temporary?' consultant logins ready. Password change required.':' pending accounts. Set passwords under Users.'));
  }
  }
  progress('Saved to Turso');setTimeout(()=>{if(!dirty&&!writing)progress('')},2500)
@@ -1955,7 +1956,7 @@ const SPECS = {
   master:{title:'Sales Master',fields:[
     {...fName,req:true}, {k:'unit',label:'Sales Unit',req:true,syn:['salesunit']},
     {k:'area',label:'Area Manager',req:true,syn:['areamanager','asm']},
-    {k:'divisionManager',label:'Division Manager',req:true,syn:['divisionmanager','dsm']}]},
+    {k:'divisionManager',label:'Division Manager',req:true,syn:['divisionmanager','dsm']},{...fEmp,label:'WN Number (optional)',req:false}]},
   targets:{title:'Monthly Target',fields:[
     {...fEmp,req:false,label:'WN Number (optional)'},{...fName,req:true},{k:'unit',label:'Sales Unit',req:true,syn:['salesunit']},
     {k:'sales',label:'Monthly Sales Target',req:true,syn:['monthlysalestarget','salestarget']},
@@ -2617,7 +2618,7 @@ function viewUploads() {
     <p class="small">${last(t)}</p></section>`;
   return tableCard()+calendar3()+`<div class="grid g2">
     ${card('matrix', '1. Yearly Bonus Calculation', 'The bonus tables and rates for one year. Leave "Applies to" empty for the standard plan, or name a group (for example New joiners) to give the users in that plan group their own plan.', `<label class="lbl" for="up-year">Plan year</label><input class="input" id="up-year" type="number" min="2020" max="2100" value="${now.getFullYear()}" style="width:100px"><label class="lbl" for="up-group">Applies to</label><input class="input" id="up-group" placeholder="everyone" list="up-groups" style="width:170px"><datalist id="up-groups">${[...new Set([...planGroups(now.getFullYear()), ...S.users.map(u => u.plan).filter(Boolean)])].map(x => `<option value="${esc(x)}">`).join('')}</datalist>`)}
-    ${card('master','2. Sales Master','Upload Name, Sales Unit, Area Manager and Division Manager. Missing consultant accounts are created automatically. Existing Name + Sales Unit records are skipped without updating them. Import the master before targets or daily figures.','')}
+    ${card('master','2. Sales Master','Upload Name, Sales Unit, Area Manager, Division Manager and optional WN Number. Existing Name + Sales Unit matches receive only missing WNs. Blank WNs leave existing numbers unchanged. Missing consultant accounts are created automatically. Import the master before targets or daily figures.','')}
     ${card('targets','3. Monthly Target','Select the month and upload your full-month targets. Name or Sales Name and Sales Unit identify a Sales Master record. Re-upload updates matching employees for that month.',`<label class="lbl" for="up-month">Target month</label><input class="input" id="up-month" type="month" value="${dkey(now).slice(0,7)}">`)}
     ${card('daily','4. Daily Sales Data','Select the report date and upload the running month-to-date values. Same date & employee updates; different dates retain history. Billing days are taken from the files. Monthly targets determine earned bonus; MTD targets are shown for pace.',`<label class="lbl" for="up-date">Figures up to and including</label><input class="input" id="up-date" type="date" value="${dkey(yst)}">`)}
     </div>
@@ -3315,7 +3316,7 @@ function templateRows(type) {
   const sales = S.users.filter(u => u.role === 'sales' && u.empId), list = sales;
   if(type==='matrix'&&S.matrices[planKey($('#up-year').value,$('#up-group').value.trim())])return matrixToRows(S.matrices[planKey($('#up-year').value,$('#up-group').value.trim())]);
   if (type === 'matrix') return matrixToRows(matrixFor((Number($('#up-year').value) || new Date().getFullYear()) + '-01', null, $('#up-group').value.trim()));
-  if(type==='master')return [['Name','Sales Unit','Area Manager','Division Manager']];
+  if(type==='master')return [['Name','Sales Unit','Area Manager','Division Manager','WN Number']];
   if(type==='targets'){const t=S.targets[$('#up-month').value]||{};return [['Name','Sales Unit','Monthly Sales Target','Collection','CB','MBC','Lines','Total Billing Days'],...masterRows().map(x=>{const r=t[x.id]||{};return [x.name,x.unit,r.sales??'',r.collection??'',r.cb??'',r.mbc??'',r.lines??'',r.billingTotal??'']})];}
   if(type==='daily')return [['Name','Sales Unit','No. of Billing Day','Turnover MTD','Sales Target MTD','Collection Actual','Collection Target MTD','MBC','CB','Avg. Lines per Day'],...masterRows().map(x=>[x.name,x.unit,'','','','','','','',''])];
   if(type==='recovery')return [['WN Number','Customer Number','Customer Name','Outstanding Amount','Days Overdue']];
@@ -3353,7 +3354,12 @@ function detectFor(type, rows) {
 function setPath(obj, path, val) { const ks = path.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], obj)[last] = val; }
 function linkedAccount(key){return S.users.find(u=>u.empId===key||u.reservedMaster===key)}
 function buildMasterRecords(){
- const provision=new Set();
+ const provision=new Set(),wnByKey=new Map(),keyByWN=new Map(),updateOnly=new Set();
+ const accounts=new Map(S.users.map(u=>[u.empId||u.reservedMaster,u]));
+ const owners=new Map();
+ for(const u of [...S.users,...(S.managers||[])]){
+  for(const value of [u.username,u.employeeNo])if(value)owners.set(normId(value),u.id);
+ }
  const P=pending,spec=SPECS[P.type],all=P.tables[P.ti].rows,hdr=all[P.hr]||[],out=[],warns=[],errors=[],seen=new Set();let skipped=0,existing=0;
  const required=spec.fields.filter(x=>x.req);
  if(required.some(f=>P.map[f.k]<0))return {out,warns,errors,skipped};
@@ -3368,7 +3374,27 @@ function buildMasterRecords(){
   const key=masterKey(o.name,o.unit), old=masterByKey(o.name,o.unit);
   if(r.length>hdr.length&&r.slice(hdr.length).some(v=>String(v??'').trim())){errors.push('Row '+line+': unexpected extra columns. Quote CSV values containing commas.');continue;}
   if(P.type==='master'){
-   if(old||seen.has(key)){if(old&&(!linkedAccount(old.id)||linkedAccount(old.id).pendingPassword))provision.add(old.id);skipped++;existing++;continue;}
+   const account=old?accounts.get(old.id):null,num=normId(o.empId);
+   if(num){
+    const fail=msg=>errors.push('Row '+line+' · '+o.name+' / '+o.unit+' · '+msg);
+    if(!/^WN[0-9]{8}$/.test(num)){fail('Enter WN followed by exactly 8 digits.');continue}
+    if(keyByWN.has(num)&&keyByWN.get(num)!==key){fail('WN already used in another row.');continue}
+    if(owners.has(num)&&owners.get(num)!==account?.id){fail('WN belongs to another account.');continue}
+    if(account?.employeeNo&&normId(account.employeeNo)!==num){fail('Existing WN differs. Verify the account in Users.');continue}
+    if(wnByKey.has(key)&&wnByKey.get(key).number!==num){fail('Conflicting WNs for the same employee.');continue}
+    keyByWN.set(num,key);
+    if(!account?.employeeNo){
+     if(account&&account.role!=='sales'){fail('Administrator link. Review in Users.');continue}
+     if(account&&/^WN[0-9]{8}$/.test(normId(account.username))&&normId(account.username)!==num){fail('Existing username is a different WN. Review in Users.');continue}
+     wnByKey.set(key,{name:o.name,unit:o.unit,number:num});
+     if(old){updateOnly.add(key);if(account)provision.delete(old.id)}
+    }
+   }
+   if(old||seen.has(key)){
+    if(old&&(!account||(account.pendingPassword&&!wnByKey.has(key))))provision.add(old.id);
+    if(!old||!updateOnly.has(key)||seen.has(key)){skipped++;existing++}
+    seen.add(key);continue;
+   }
    if(!o.area||!o.divisionManager){errors.push('Row '+line+': Area Manager and Division Manager are required.');continue;}
    if([o.name,o.unit,o.area,o.divisionManager].some(v=>v.length>160)){errors.push('Row '+line+': text exceeds 160 characters.');continue;}
    seen.add(key);out.push({id:'SM-'+rid(12).toUpperCase(),name:o.name,unit:o.unit,area:o.area,divisionManager:o.divisionManager});continue;
@@ -3396,14 +3422,16 @@ function buildMasterRecords(){
   for(const e of out)provision.add(e.id);
   warns.push(provision.size+' new or pending consultant login(s). With the Worker secret configured, first sign-in requires a password change. Existing passwords are unchanged.');
  }
- if(P.type==='master')warns.push(existing+' existing or repeated master row(s) will be skipped. No manager or unit information will be overwritten.');
+ if(P.type==='master'){
+  warns.push(out.length+' new employees · '+updateOnly.size+' existing employees to receive a missing WN · '+wnByKey.size+' total WNs to assign. Manager assignments are preserved.');
+ }
  if(P.type==='targets')warns.push('Existing employee records for this month will be updated. Other employees and other months are kept.');
  if(P.type==='daily'){
   warns.push('This file stores month-to-date totals. It updates this date only. Monthly targets determine bonus achievement; MTD targets are used for pace.');
   const ex=S.daily[P.period.slice(0,7)]?.[P.period],ids=new Set(out.map(x=>x.id));P.others=ex?Object.keys(ex).filter(id=>!ids.has(id)).length:0;
   if(ex)warns.push('A report already exists on this date. Matching employees will be updated; other rows are kept unless you select replace.');
  }
- return {out,skipped,warns,errors,provision:[...provision]};
+ return {out,skipped,warns,errors,provision:[...provision],wnUpdates:[...wnByKey.values()],affected:out.length+updateOnly.size};
 }
 function buildRecords() {
   if(['master','targets','daily'].includes(pending.type))return buildMasterRecords();
@@ -3517,7 +3545,7 @@ function renderPreview() {
     <div><span class="lbl">Match each field to a column in your file</span><div class="mapgrid" style="margin-top:8px">${spec.fields.map(f => `<div class="field"><label for="pv-${f.k}">${esc(f.label)}${f.req ? ' (required)' : ''}</label><select class="input" id="pv-${f.k}" data-on="map" data-k="${f.k}">${opts(f.k)}</select></div>`).join('')}</div></div>
     <div class="tblwrap"><table class="tbl"><thead><tr>${shown.map(f => `<th>${esc(f.label)}</th>`).join('')}</tr></thead><tbody>
       ${t.rows.slice(Pn.hr + 1, Pn.hr + 7).map(r => `<tr>${shown.map(f => `<td>${esc(r[Pn.map[f.k]] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-    <p style="margin:0"><strong>${b.out.length}</strong> row(s) ready to import${b.skipped ? ', ' + b.skipped + (Pn.type==='master'?' skipped (existing employee)':' skipped (blank or incomplete)') : ''}.</p>
+    <p style="margin:0"><strong>${b.affected??b.out.length}</strong> row(s) ready to import${b.skipped ? ', ' + b.skipped + (Pn.type==='master'?' skipped (existing employee)':' skipped (blank or incomplete)') : ''}.</p>
     ${missing.length ? `<p class="err" style="margin:0">Still needed: ${esc(missing.map(f => f.label).join(', '))}.</p>` : ''}
     ${Pn.type==='daily'?['stf','ctf'].filter(k=>Pn.map[k]>=0).map(k=>{
       const unit=Pn.units?.[k], example=b.out.find(x=>x[k]!=null);
@@ -3527,7 +3555,7 @@ function renderPreview() {
     ${b.errors.length?`<p class="err">${esc(b.errors.slice(0,6).join(' '))}</p>`:''}
     ${Pn.type === 'daily' && Pn.others ? `<label class="check"><input type="checkbox" id="pv-replace" data-on="replace" ${Pn.replace ? 'checked' : ''}> Replace the whole date: remove the ${Pn.others} consultant(s) who are not in this file</label>` : ''}
     ${b.warns.length ? `<ul class="notes">${b.warns.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
-    <div class="modal-foot"><button class="btn" type="button" data-act="modal-close">Cancel</button><button class="btn btn-primary" type="button" data-act="import"${missing.length || b.errors.length || (!b.out.length&&!b.provision?.length) || shut ? ' disabled' : ''}>Import ${b.out.length} row(s)${b.provision?.length?' · Create '+b.provision.length+' login(s)':''}</button></div>`, true);
+    <div class="modal-foot"><button class="btn" type="button" data-act="modal-close">Cancel</button><button class="btn btn-primary" type="button" data-act="import"${missing.length || b.errors.length || (!b.out.length&&!b.provision?.length&&!b.wnUpdates?.length) || shut ? ' disabled' : ''}>Import ${b.affected??b.out.length} row(s)${b.provision?.length?' · Create '+b.provision.length+' login(s)':''}</button></div>`, true);
 }
 function storeImport(original,previousMonth) {
   save(); teamCache=null;
@@ -3541,7 +3569,7 @@ async function commitUpload() {
   const Pn = pending; if (closedFor(Pn)) return;
   const b = buildRecords(), u = me(), temps = [];
   const original=JSON.stringify(S), previousMonth=sess.ym;
-  if(b.errors.length || (!b.out.length&&!b.provision?.length)) return renderPreview();
+  if(b.errors.length || (!b.out.length&&!b.provision?.length&&!b.wnUpdates?.length)) return renderPreview();
 
   const copy = v => (v == null ? null : JSON.parse(JSON.stringify(v))), dym = Pn.period.slice(0, 7), now = Date.now();
   S.undo = { t: now, type: Pn.type, period: Pn.period, file: Pn.file, prev: copy(Pn.type === 'matrix' ? S.matrices[Pn.period] : Pn.type === 'targets' ? S.targets[Pn.period] : Pn.type === 'daily' ? (S.daily[dym] || {})[Pn.period] : Pn.type === 'customers' ? S.customers[Pn.period] : Pn.type==='recovery'?S.recovery[Pn.period]:S.users) };
@@ -3550,7 +3578,7 @@ async function commitUpload() {
   Object.keys(Pn.map).forEach(k => { if (Pn.map[k] >= 0 && norm(hdr[Pn.map[k]])) S.maps[Pn.type][k] = norm(hdr[Pn.map[k]]); });
   simM = null;
   if (Pn.type === 'matrix') S.matrices[Pn.period] = Object.assign(buildMatrix(b.out, parseInt(Pn.period, 10)).matrix, { group: Pn.period.split('|')[1] || '' });
-  else if (Pn.type === 'master') {for(const r of b.out)S.master[r.id]=r; S.provision=b.provision; S.undo=null;}
+  else if (Pn.type === 'master') {for(const r of b.out)S.master[r.id]=r; S.provision=b.provision; S.wnUpdates=b.wnUpdates; S.undo=null;}
   else if (Pn.type === 'targets') { S.targets[Pn.period] = mergeRows(S.targets[Pn.period],b.out,false,false); sess.ym = Pn.period; }
   else if (Pn.type === 'daily') { putDaily(Pn.period, b.out, Pn.replace); sess.ym = Pn.period.slice(0, 7); }
   else if(Pn.type==='recovery'){
@@ -3559,10 +3587,10 @@ async function commitUpload() {
   }
   else if (Pn.type === 'customers') putCustomers(Pn.period, b.out, Pn.file);
 
-  S.log.push({ t: now, type: Pn.type, file: Pn.file, rows: b.out.length, by: u.username, period: Pn.period });
+  S.log.push({ t: now, type: Pn.type, file: Pn.file, rows: b.affected??b.out.length, by: u.username, period: Pn.period });
   if (S.log.length > 200) S.log = S.log.slice(-200);
   if(recordPages[sess.view]===Pn.type)pickDB[Pn.type]=Pn.period;
-  const label = SPECS[Pn.type].title, n = b.out.length;
+  const label = SPECS[Pn.type].title, n = b.affected??b.out.length;
   audit('Upload', label + ': ' + Pn.file + ', ' + n + ' row(s)' + (Pn.period ? ', ' + Pn.period.replace('|', ' / ') : ''));
   if(!storeImport(original,previousMonth)) return;
   closeModal(); render(); toast(label + ': ' + n + ' row(s) imported.');
