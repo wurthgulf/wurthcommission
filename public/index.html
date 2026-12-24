@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-YT6onKG3Hy5rLz9AfxEoWDWBc7v9A97uMNLGu6u77Fs='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-1azbedj30jGqkb2aUdCPyp0tX0Dudljz+5acIZGwiGM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -1720,6 +1720,20 @@ function rid(n=10){return Array.from(crypto.getRandomValues(new Uint8Array(n)),x
 
 
 const me = () => S.users.find(u => u.id === sess.uid && u.active) || null;
+function wn9(id){
+ const raw=normId(userByEmp(id)?.employeeNo);
+ return /^WN[0-9]{8}$/.test(raw)?raw:''
+}
+function link9(raw){
+ const n=normId(raw);
+ if(!/^WN[0-9]{8}$/.test(n))return '';
+ const matches=S.users.filter(u=>u.empId&&normId(u.employeeNo)===n);
+ return matches.length===1?matches[0].empId:''
+}
+function picker9(current,lock=false){
+ return '<label class="field">Sales Master · WN Number / Name / Sales Unit<select class="input" name="wn" required '+(lock?'disabled':'')+'><option value="">Select employee</option>'+masterRows().map(x=>'<option value="'+esc(x.id)+'" '+(current===x.id?'selected':'')+'>'+esc((wn9(x.id)||'No WN')+' · '+x.name+' · '+x.unit)+'</option>').join('')+'</select></label>'
+}
+const recordKey9=new WeakMap();
 const userByEmp = id => S.users.find(u => u.empId && u.empId === id);
 const cleanMasterText = v => String(v ?? '').normalize('NFKC').trim().replace(/\s+/g,' ');
 const masterKey = (name,unit) => JSON.stringify([cleanMasterText(name).toLowerCase(),cleanMasterText(unit).toLowerCase()]);
@@ -1732,7 +1746,7 @@ function nameOf(ym, id) {
   const master=masterById(id); if(master)return master.name; const u = userByEmp(id); if (u) return u.name;
   const t = (S.targets[ym] || {})[id]; if (t && t.name) return t.name;
   const s = latestSnap(ym); if (s && s.data[id] && s.data[id].name) return s.data[id].name;
-  return id;
+  return /^SM-[0-9A-F]{24}$/i.test(id)?(wn9(id)||'Unlinked employee'):id;
 }
 function months() { const set = new Set([...(S.campaigns||[]).map(c=>c.end.slice(0,7)),...Object.keys(S.targets), ...Object.keys(S.daily), ...Object.keys(S.closed)]); return [...set].sort().reverse(); }
 /* Plans are stored per year, with optional extra plans for a named group: key "2026" is everyone, "2026|New joiners" is that group. */
@@ -1943,7 +1957,7 @@ const SPECS = {
     {k:'area',label:'Area Manager',req:true,syn:['areamanager','asm']},
     {k:'divisionManager',label:'Division Manager',req:true,syn:['divisionmanager','dsm']}]},
   targets:{title:'Monthly Target',fields:[
-    {...fEmp,req:false,label:'Employee ID (optional)'},{...fName,req:true},{k:'unit',label:'Sales Unit',req:true,syn:['salesunit']},
+    {...fEmp,req:false,label:'WN Number (optional)'},{...fName,req:true},{k:'unit',label:'Sales Unit',req:true,syn:['salesunit']},
     {k:'sales',label:'Monthly Sales Target',req:true,syn:['monthlysalestarget','salestarget']},
     {k:'collection',label:'Collection',req:true,syn:['collection','collectiontarget']},
     {k:'cb',label:'CB',req:true,syn:['cb','cbtarget']},
@@ -1951,7 +1965,7 @@ const SPECS = {
     {k:'lines',label:'Lines',req:true,syn:['lines','linesperdaytarget']},
     {k:'billingTotal',label:'Total Billing Days',req:true,syn:['totalbillingdays','billingdays']}]},
   daily:{title:'Daily Sales Data',fields:[
-    {...fEmp,req:false,label:'Employee ID (optional)'},{...fName,req:true},{k:'unit',label:'Sales Unit',req:true,syn:['salesunit']},
+    {...fEmp,req:false,label:'WN Number (optional)'},{...fName,req:true},{k:'unit',label:'Sales Unit',req:true,syn:['salesunit']},
     {k:'billingDay',label:'No. of Billing Day',req:true,syn:['noofbillingday','noofbillingdays','billingday','billingdays']},
     {k:'sales',label:'Turnover MTD',req:true,syn:['turnovermtd','turnover','salesmtd']},
     {k:'salesMtdTarget',label:'Sales Target MTD',req:true,syn:['salestargetmtd','mtdsalestarget']},
@@ -2429,7 +2443,7 @@ function viewTeam() {
       <div class="row"><button class="btn btn-sm" type="button" data-act="payroll">Download payroll CSV</button>${closed ? '<button class="btn btn-sm" type="button" data-act="reopen-month">Reopen month</button>' : '<button class="btn btn-primary btn-sm" type="button" data-act="close-month">Close month</button>'}</div></section>` : ''}
     <div class="grid g2" style="margin-bottom:16px">${costCard(rows, admin)}${chartCard('Team sales this month', ym, rows.map(r => r.id), tgt, wd, false)}</div>
     ${coachCard(rows, ym)}${teamExtras(rows, ym, admin)}${distCard(rows)}
-    ${notes.length && admin ? `<section class="card" style="margin-bottom:16px"><div class="card-head"><h3>Data checks</h3></div><ul class="notes">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>${noU ? `<div style="margin-top:12px">Create login accounts using the Sales Master Employee IDs in Users.</div>` : ''}</section>` : ''}
+    ${notes.length && admin ? `<section class="card" style="margin-bottom:16px"><div class="card-head"><h3>Data checks</h3></div><ul class="notes">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>${noU ? `<div style="margin-top:12px">Link accounts by name and Sales Unit in Users.</div>` : ''}</section>` : ''}
     <section class="card"><div class="card-head"><h3>Consultants</h3><div class="row">
         ${teams.length > 1 ? `<label class="lbl" for="team-filter">Team</label><select class="input" id="team-filter" data-on="team-filter"><option value="">All teams</option>${teams.map(t => `<option${t === T.filter ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select><label class="check"><input type="checkbox" id="team-group" data-on="team-group" ${T.group ? 'checked' : ''}> Group by team</label>` : ''}
         <button class="btn btn-sm" type="button" data-act="copy-team">Copy team summary</button><button class="btn btn-sm" type="button" data-act="export-team">Download as CSV</button></div></div>
@@ -2502,7 +2516,7 @@ function viewRecords(){
  <div class="row" style="margin:12px 0">${locked?'':`<label class="btn btn-sm" for="file-${t}">Upload Excel / CSV</label><input hidden type="file" data-type="${t}" data-on="file" id="file-${t}" accept=".xlsx,.xls,.csv,.tsv" ${daily?'multiple':''}>`}
  <button class="btn btn-sm" data-act="template" data-type="${t}">CSV template</button>${dbBtn('xlsx','Excel template')}${v?dbBtn('export','Export saved rows'):''}</div>
  <input type="search" aria-label="Search records" id="db-search" class="input" style="max-width:360px;margin-bottom:12px" placeholder="${matrix?'Find a module or value':'Find a WN or name'}">
- <div class="tblwrap" style="max-height:60vh"><table id="db-list" class="tbl"><thead><tr><th>Action</th>${data[0].map(x=>'<th>'+esc(x)+'</th>').join('')}</tr></thead><tbody>${data.slice(1).map((row,i)=>`<tr><td>${locked?'Closed':dbBtn('edit','Edit',matrix?i:row[0])}</td>${row.map(x=>'<td>'+esc(x)+'</td>').join('')}</tr>`).join('')}</tbody></table></div>
+ <div class="tblwrap" style="max-height:60vh"><table id="db-list" class="tbl"><thead><tr><th>Action</th>${data[0].map(x=>'<th>'+esc(x)+'</th>').join('')}</tr></thead><tbody>${data.slice(1).map((row,i)=>`<tr><td>${locked?'Closed':dbBtn('edit','Edit',matrix?i:recordKey9.get(row))}</td>${row.map((x,j)=>'<td>'+esc(!j&&recordKey9.has(row)&&!x?'—':x)+'</td>').join('')}</tr>`).join('')}</tbody></table></div>
  <p id="db-empty" ${v?'hidden':''}>${v?'No matching records.':'No data saved for this period. Add a record or upload a file.'}</p></section>`;
 }
 function dbPeriod(t){
@@ -2528,7 +2542,7 @@ function dbModal(title,body,submit,wide=false){
  }catch(err){$('#db-err').textContent=err.message}};
 }
 function dbCheck(t,id,r){
- if(!/^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(id))throw Error('Check WN number. Use letters, numbers, hyphens or underscores.');
+ if(!/^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(id))throw Error('Select an employee from Sales Master.');
  for(const [f,v] of Object.entries(r)){
  if(['cb','mbc','billingTotal','billingDay'].includes(f)&&(!Number.isInteger(v)||Math.abs(v)>2147483647))throw Error('CB and MBC must be whole numbers.');
  if((['billingTotal','billingDay','salesMtdTarget','collectionMtdTarget','mbc','lines'].includes(f)||t==='targets'&&['sales','collection'].includes(f))&&v<0)throw Error('Check negative targets, MBC or lines.');
@@ -2536,15 +2550,15 @@ function dbCheck(t,id,r){
 }
 function dbRecord(t,k,id){
  const old=stockBox(t,k)?.[k]||{},row=old[id]||{},list=masterRows();
- dbModal((id?'Edit':'Add')+' · '+SPECS[t].title+' · '+k,`<div class="formgrid">${dbField('wn','WN number',id,'text',id?'readonly':'required list="db-wn"')}<datalist id="db-wn">${list.map(u=>`<option value="${esc(u.id)}">${esc(u.name)} · ${esc(u.unit)}</option>`).join('')}</datalist>${dbField('name','Name',row.name||masterById(id)?.name||userByEmp(id)?.name||'','text')}
+ dbModal((id?'Edit':'Add')+' · '+SPECS[t].title+' · '+k,`<div class="formgrid">${picker9(id,!!id)}${dbField('name','Name',row.name||masterById(id)?.name||userByEmp(id)?.name||'','text')}
  ${SPECS[t].fields.filter(x=>!['empId','name','unit'].includes(x.k)).map(x=>dbField(x.k,x.label,row[x.k])).join('')}</div>
  <p class="muted">Blank values clear the field in this form. Enter 0 for zero. ${t==='daily'?'Billing day and MTD targets are stored separately from full-month targets.':''}</p>`,d=>{
- const wn=normId(d.wn);if(!id&&old[wn])throw Error('This WN already has a record. Use Edit.');
+ const wn=id||normId(d.wn);if(!id&&old[wn])throw Error('This employee already has a record. Use Edit.');
  const r={};for(const {k:f} of SPECS[t].fields.filter(x=>!['empId','name','unit'].includes(x.k)))if(d[f]!=='')r[f]=Number(d[f]);
  dbCheck(t,wn,r);if(!Object.keys(r).length)throw Error('Enter at least one figure.');
- const master=masterById(wn);if(!master)throw Error('Select a Sales Master employee ID.');r.name=master.name;r.unit=master.unit;
+ const master=masterById(wn);if(!master)throw Error('Select a Sales Master employee.');r.name=master.name;r.unit=master.unit;
  if(t==='daily')S.daily[k.slice(0,7)]??={};
- changeStock(t,k,'Saved '+wn,{...old,[wn]:r});
+ changeStock(t,k,'Saved '+(wn9(wn)||master.name),{...old,[wn]:r});
  },true);
 }
 function dbPlan(t,k,op,id){
@@ -2591,8 +2605,8 @@ function dbAction(el){
 
 function masterPanel(){
  const rows=masterRows();
- return `<section class="card" style="margin-top:16px"><div class="card-head"><h3>Sales Master · ${rows.length} employees</h3><button class="btn btn-sm" data-act="master-export">Export master with employee IDs</button></div><p class="muted">Use the Employee ID when adding a sales user in Users. Sales Master does not automatically grant login access. Existing records are never overwritten by an upload.</p>
- <div class="tblwrap" style="max-height:350px"><table class="tbl"><thead><tr><th>Employee ID</th><th>Name</th><th>Sales Unit</th><th>Area Manager</th><th>Division Manager</th><th>Login</th></tr></thead><tbody>${rows.map(x=>`<tr>${[x.id,x.name,x.unit,x.area,x.divisionManager,userByEmp(x.id)?.username||'Not created'].map(v=>'<td>'+esc(v)+'</td>').join('')}</tr>`).join('')||'<tr><td colspan="6">No master records yet.</td></tr>'}</tbody></table></div></section>`;
+ return `<section class="card" style="margin-top:16px"><div class="card-head"><h3>Sales Master · ${rows.length} employees</h3><button class="btn btn-sm" data-act="master-export">Export Sales Master with WN numbers</button></div><p class="muted">WN numbers come from linked user profiles. A dash means no WN is linked. Existing records are never overwritten by an upload.</p>
+ <div class="tblwrap" style="max-height:350px"><table class="tbl"><thead><tr><th>WN Number</th><th>Name</th><th>Sales Unit</th><th>Area Manager</th><th>Division Manager</th><th>Login</th></tr></thead><tbody>${rows.map(x=>`<tr>${[wn9(x.id)||'—',x.name,x.unit,x.area,x.divisionManager,userByEmp(x.id)?.username||'Not created'].map(v=>'<td>'+esc(v)+'</td>').join('')}</tr>`).join('')||'<tr><td colspan="6">No master records yet.</td></tr>'}</tbody></table></div></section>`;
 }
 function viewUploads() {
   const now = new Date(), yst = new Date(); yst.setDate(yst.getDate() - 1);
@@ -2609,8 +2623,8 @@ function viewUploads() {
     </div>
     ${masterPanel()}
     <details class="card"><summary>Optional legacy customer and collection follow-up tools</summary><div class="grid g2">
-    ${card('customers','Customer list','Optional previous call-list feature (internal employee ID required).',`<label class="lbl">Month</label><input class="input" id="up-cmonth" type="month" value="${dkey(now).slice(0,7)}">`)}
-    ${card('recovery','Outstanding payments','Optional previous follow-up feature (internal employee ID required).',`<label class="lbl">Month</label><input class="input" id="up-recovery" type="month" value="${dkey(now).slice(0,7)}">`)}
+    ${card('customers','Customer list','Optional previous call-list feature (linked WN number required).',`<label class="lbl">Month</label><input class="input" id="up-cmonth" type="month" value="${dkey(now).slice(0,7)}">`)}
+    ${card('recovery','Outstanding payments','Optional previous follow-up feature (linked WN number required).',`<label class="lbl">Month</label><input class="input" id="up-recovery" type="month" value="${dkey(now).slice(0,7)}">`)}
     </div></details>
     ${stockView()}
     <section class="card" style="margin-top:16px"><div class="card-head"><h3>Upload history</h3>${S.undo ? `<button class="btn btn-sm" type="button" data-act="undo">Undo last change (${esc(S.undo.file)})</button>` : ''}</div>
@@ -2741,7 +2755,7 @@ let logCursor=[],logPick='',logQuery={},logAsOf=null,logNext=null,logBusy=false;
 function historyView(){
  if(me()?.role!=='admin')return '';
  logCursor=[];logNext=null;logAsOf=null;
- const options=S.users.map(u=>`<option value="${esc(u.id)}" ${u.id===logPick?'selected':''}>${esc(u.name)} · ${esc(u.empId||u.username)}</option>`).join('');
+ const options=S.users.map(u=>`<option value="${esc(u.id)}" ${u.id===logPick?'selected':''}>${esc(u.name)} · ${esc(u.employeeNo||u.username)}</option>`).join('');
  logPick='';
  return `<section class="card" id="history-panel"><div class="card-head"><h3>Session history</h3><button class="btn btn-primary" data-act="excelSessions">Export to Excel</button></div>
  <p class="muted">Dubai time (UTC+4). Dates filter by login. Duration includes idle time and time away from the browser.</p>
@@ -2837,7 +2851,7 @@ function paintActivity(){
  $('#presence-counts').innerHTML=`<strong>${signed} signed in</strong><span>${recent} recently active</span><span>${liveList.length} total users</span>`;
  const rows=liveList.filter(x=>(key==='all'||(key==='recent'?x.recent:key==='in'?x.sessions>0:key==='disabled'?!x.active:x.active&&!x.sessions))&&[x.name,x.username,x.wn].some(v=>String(v||'').toLowerCase().includes(q)));
  $('#presence-rows').innerHTML=rows.map(x=>`<tr>
- <td><strong>${esc(x.name)}</strong>${x.id===sess.uid?' (you)':''}<br><span class="muted">${esc(x.username)}${x.wn?' · WN '+esc(x.wn):''}</span></td>
+ <td><strong>${esc(x.name)}</strong>${x.id===sess.uid?' (you)':''}<br><span class="muted">${esc(x.username)}${x.wn?' · '+esc(x.wn):''}</span></td>
  <td><b style="color:${x.sessions?'#13764c':'inherit'}">${!x.active?'Deactivated':x.sessions?'Signed in':'Signed out'}</b>${x.recent?'<br><small>Recently active</small>':''}</td>
  <td>${x.lastLogin?esc(dubaiLogin.format(new Date(x.lastLogin))):'Not recorded'}</td>
  <td>${x.sessions}${x.remembered?'<br><small>'+x.remembered+' remembered</small>':''}</td>
@@ -3142,7 +3156,7 @@ function viewUsers(){
 document.addEventListener('input',e=>{
  if(e.target.id!=='find-account')return;
  const term=e.target.value.trim().toLowerCase();let count=0;
- document.querySelectorAll('#user-rows tr').forEach((r,i)=>{const u=S.users[i];r.hidden=![u.name,u.username,u.empId,u.employeeNo].some(x=>String(x||'').toLowerCase().includes(term));if(!r.hidden)count++});
+ document.querySelectorAll('#user-rows tr').forEach((r,i)=>{const u=S.users[i];r.hidden=![u.name,u.username,u.employeeNo].some(x=>String(x||'').toLowerCase().includes(term));if(!r.hidden)count++});
  $('#no-account').hidden=count>0;
 });
 function directoryDialog(el){
@@ -3151,12 +3165,12 @@ function directoryDialog(el){
  const title={edit:'Edit profile',create:'Add user',assign:u?.empId?'Change report link':'Assign report link',reset:u?.pendingPassword?'Set password and activate':'Reset password',activate:'Activate',deactivate:'Deactivate'}[a];
  const field=(label,key,value='',type='text',required=true)=>`<label class="field" style="display:block;margin:12px 0">${label}<input class="input" name="${key}" type="${type}" ${key==='wn'?'list="master-ids"':key==='employeeNo'?'pattern="[Ww][Nn][0-9]{8}" placeholder="WN00180333" title="WN followed by eight digits"':''} autocomplete="${type==='password'?'new-password':'off'}" ${required?'required':''} value="${esc(value)}"></label>`;
  openModal(`<form id="directory-form"><h3>${title}</h3>
- ${create?`<label class="field">Role<select class="input" name="role"><option value="sales">Sales consultant</option><option value="admin">Administrator</option></select></label>${field('Full name','name')}${field('Username','username','','text',false)}`:`<p><b>${esc(u.name)}</b> · ${esc(u.username)}${u.employeeNo?' · WN '+esc(u.employeeNo):''}</p>`}
+ ${create?`<label class="field">Role<select class="input" name="role"><option value="sales">Sales consultant</option><option value="admin">Administrator</option></select></label>${field('Full name','name')}${field('Username','username','','text',false)}`:`<p><b>${esc(u.name)}</b> · ${esc(u.username)}${u.employeeNo?' · '+esc(u.employeeNo):''}</p>`}
  ${edit&&u.id!==sess.uid?`<label class="field">Role<select name="role" class="input"><option value="sales" ${u.role==='sales'?'selected':''}>Sales consultant</option><option value="admin" ${u.role==='admin'?'selected':''}>Administrator</option></select></label>${u.role==='admin'&&!u.reservedMaster?`<label class="field" hidden>Sales Master for consultant access<select name="reportLink" class="input"><option value="">Select a consultant</option>${masterRows().filter(r=>!linkedAccount(r.id)).map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name+' · '+r.unit)+'</option>').join('')}</select></label>`:''}`:''}
  ${edit?field('Full name','name',u.name)+field('Username','username',u.username)+`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0 12px">${[['Team','team'],['Division','division'],['Plan group','plan'],['Joining date','joined'],['Leaving date','left']].map(([label,k])=>field(label,k,u[k]||'',['left','joined'].includes(k)?'date':'text',false)).join('')}</div><div id="rename-pw" hidden><p>Changing the username requires a new password and ends current sessions.</p>${field('New password','password','','password',false)+field('Confirm password','repeat','','password',false)}</div>`:''}
  ${create||edit&&u.role==='sales'?field('WN Number (optional, WN + 8 digits)','employeeNo',u?.employeeNo||'','text',false):''}
- ${create||assign?field('Employee ID (from Sales Master)','wn',u?.empId)+`<datalist id="master-ids">${masterRows().map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.unit)}</option>`).join('')}</datalist>`:''}
- <p class="muted" id="directory-tip">${edit?'Use Change report link to assign the Sales Master Employee ID for report access. Access ends on the leaving date in Dubai.':create?'For a sales user, enter the Employee ID shown in Sales Master. WN is optional. Provide a username if WN is blank. New accounts are active immediately.':assign?'Verify the Sales Master record before changing the report link. This changes access to commission records and ends existing sessions. A WN-only username will also change. Account status stays the same.':a==='reset'?'This ends all sessions for this user and keeps their account status unchanged.':a==='activate'?'Allow this user to sign in again?':'End all sessions and block sign-in? Their reports will be kept.'}</p>
+ ${create||assign?picker9(u?.empId):''}
+ <p class="muted" id="directory-tip">${edit?'Use Change report link to select the Sales Master record for report access. Access ends on the leaving date in Dubai.':create?'For a sales user, select the matching name and Sales Unit. WN is optional. Provide a username if WN is blank. New accounts are active immediately.':assign?'Verify the Sales Master record before changing the report link. This changes access to commission records and ends existing sessions. A WN-only username will also change. Account status stays the same.':a==='reset'?'This ends all sessions for this user and keeps their account status unchanged.':a==='activate'?'Allow this user to sign in again?':'End all sessions and block sign-in? Their reports will be kept.'}</p>
  ${pass?field('New password','password','','password')+field('Confirm password','repeat','','password')+'<p class="small muted">Use at least 6 characters and at most 72 UTF-8 bytes. Share the password privately.</p>':''}
  <div role="alert" style="color:#ba0014" id="directory-error"></div><div class="modal-foot"><button type="button" class="btn" data-act="modal-close">Cancel</button><button type="submit" class="btn ${a==='deactivate'?'btn-danger':'btn-primary'}">${edit?'Save profile':title}</button></div></form>`);
  const form=$('#directory-form'),items=form.elements,err=$('#directory-error'),version=revision;
@@ -3165,7 +3179,7 @@ function directoryDialog(el){
  if(create)items.role.onchange=()=>{
   const admin=items.role.value==='admin';
   items.employeeNo.required=false;items.employeeNo.disabled=admin;items.employeeNo.parentElement.hidden=admin;items.wn.disabled=admin;items.wn.parentElement.style.display=admin?'none':'block';items.username.required=admin;
-  $('#directory-tip').textContent=admin?'Administrators can view all figures and manage all accounts. A username is required.':'For a sales user, enter the Employee ID shown in Sales Master. WN is optional. Provide a username if WN is blank. New accounts are active immediately.';
+  $('#directory-tip').textContent=admin?'Administrators can view all figures and manage all accounts. A username is required.':'For a sales user, select the matching name and Sales Unit. WN is optional. Provide a username if WN is blank. New accounts are active immediately.';
  };
  form.onsubmit=async e=>{
   e.preventDefault();e.stopPropagation();
@@ -3213,7 +3227,7 @@ function viewSetup() {
 function viewAccount(){
  const u=me();
  return `<section class="card"><div class="card-head"><h3>${esc(u.name)}</h3><button class="btn btn-sm" data-act="logout">Sign out</button></div>
- <p class="muted">${esc(u.username)}${u.role==='sales'?(u.employeeNo?' · WN '+esc(u.employeeNo):''):' · Administrator'}</p></section>
+ <p class="muted">${esc(u.username)}${u.role==='sales'?(u.employeeNo?' · '+esc(u.employeeNo):''):' · Administrator'}</p></section>
  ${u.role!=='sales'||studioPreview?'':`<section class="card" style="margin-top:16px"><h3>Change password</h3>
  <form id="own-password" style="display:grid;gap:15px;max-width:440px;margin-top:14px">
  <input type="text" name="username" autocomplete="username" hidden readonly value="${esc(u.username)}">
@@ -3257,7 +3271,7 @@ function statementHTML(ym, id) {
   const sec = (t, k, kind) => `<h2>${esc(t)}: ${esc(money(p.res[k].bonus))}</h2><table>${steps(kind, p.m, p.inp, p.res, p.tg).map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Commission statement ${esc(name)} ${esc(ym)}</title><style>body{font:14px/1.5 Arial,Helvetica,sans-serif;color:#1e1e1e;max-width:720px;margin:32px auto;padding:0 20px}h1{font-size:22px;border-bottom:3px solid #cc0000;padding-bottom:8px}h2{font-size:15px;margin:22px 0 6px}table{width:100%;border-collapse:collapse}td{padding:5px 0;border-bottom:1px solid #ddd;vertical-align:top}td:last-child{text-align:right;font-weight:bold;padding-left:16px}.tot{font-size:20px;font-weight:bold;margin-top:24px;padding:12px 0;border-top:3px solid #1e1e1e;display:flex;justify-content:space-between}.m{color:#666}</style><style>.ops6 details,.studio details.card{padding:14px;margin:8px 0;border:1px solid #8995aa42;border-radius:13px}.ops6 summary,.studio details.card summary{font-weight:700;cursor:pointer}.fields6{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px;margin:16px 0}.fields6 label{font-size:13px}.coach6{padding:14px;border-radius:14px;background:linear-gradient(130deg,#8b98ba19,#339d8a15);margin-top:12px}.coach6 button{margin:4px}.coach6 p{font-size:13px;line-height:1.6}.ops6 input[type=checkbox]{accent-color:#c00}</style></head><body>
     ${logoSrc() ? `<img src="${logoSrc()}" alt="" style="height:44px;margin-bottom:6px;filter:${logoSrc()===defaultLogo?'contrast(1.15)':'none'}">` : ''}<h1>${esc(org)}: commission statement</h1>
-    <p><strong>${esc(name)}</strong> (${esc(id)})${teamOf(id,ym) ? ', ' + esc(teamOf(id,ym)) : ''}<br>${esc(ymLabel(ym))}${p.asOf ? ', figures to ' + esc(dLabel(p.asOf)) : ''}<br>
+    <p><strong>${esc(name)}</strong> (${esc(wn9(id)||'—')})${teamOf(id,ym) ? ', ' + esc(teamOf(id,ym)) : ''}<br>${esc(ymLabel(ym))}${p.asOf ? ', figures to ' + esc(dLabel(p.asOf)) : ''}<br>
     <strong>${closed?.legacy ? 'Unverified' : closed ? 'Final' : 'Provisional'}</strong> <span class="m">${closed ? 'month closed on ' + esc(new Date(closed.t).toLocaleDateString('en-GB', { dateStyle: 'medium' })) : 'the month is still open, so these amounts can change'}</span></p>
     ${sec('Sales bonus', 'sb', 'sales')}${sec('Customer bonus', 'cu', 'customer')}${sec('Lines per day bonus', 'li', 'lines')}${sec('Collection bonus', 'co', 'collection')}
     ${(p.awards||[]).map(a=>'<p>'+esc(a.name)+' · '+cash3(a.amount)+'</p>').join('')}
@@ -3360,7 +3374,7 @@ function buildMasterRecords(){
    seen.add(key);out.push({id:'SM-'+rid(12).toUpperCase(),name:o.name,unit:o.unit,area:o.area,divisionManager:o.divisionManager});continue;
   }
   if(!old){errors.push('Row '+line+': '+o.name+' / '+o.unit+' not found in Sales Master. Import the master first.');continue;}
-  if(o.empId&&normId(o.empId)!==old.id){errors.push('Row '+line+': employee ID does not match Sales Master.');continue;}
+  if(o.empId&&link9(o.empId)!==old.id){errors.push('Row '+line+': WN number does not match the linked Name and Sales Unit.');continue;}
   if(seen.has(key)){errors.push('Row '+line+': duplicate Name + Sales Unit.');continue;}
   seen.add(key);
   const rec={id:old.id,name:old.name,unit:old.unit};let valid=true;
@@ -3405,12 +3419,12 @@ function buildRecords() {
     if (Pn.type === 'matrix') { if(Object.values(o).every(x=>!x))return; if (!o.module || parseNum(o.value) == null) { skipped++; return; } out.push(o); }
 
     else if(Pn.type==='recovery'){
-      const id=normId(o.empId),code=normId(o.code),amount=parseNum(o.amount),days=parseNum(o.days);
+      const id=link9(o.empId),code=normId(o.code),amount=parseNum(o.amount),days=parseNum(o.days);
       if(!id||!code||!o.cname||amount==null||amount<0||!Number.isInteger(days)||days<0||r.length>hdr.length){errors.push('Check row '+line+' for missing fields, invalid balance or overdue days.');return;}
       if(out.some(x=>x.id===id&&x.code===code)){errors.push('Duplicate balance on row '+line+'. Combine invoices by customer.');return;}
       out.push({id,code,cname:o.cname,amount,days});
     }
-    else if (Pn.type === 'customers') { const id = normId(o.empId), sp = parseNum(o.spend), pv = parseNum(o.prev); if (!id || !o.cname || (sp == null && pv == null)) { skipped++; return; } out.push({ id, code: o.code, name: o.cname, s: Math.max(sp || 0, 0), p: Math.max(pv || 0, 0) }); }
+    else if (Pn.type === 'customers') { const id = link9(o.empId), sp = parseNum(o.spend), pv = parseNum(o.prev); if(!id){errors.push('Row '+line+' needs a linked WN number.');return} if (!o.cname || (sp == null && pv == null)) { skipped++; return; } out.push({ id, code: o.code, name: o.cname, s: Math.max(sp || 0, 0), p: Math.max(pv || 0, 0) }); }
     else {
       const rec = { id: normId(o.empId) }; let n = 0; if (o.name) rec.name = o.name;
       for (const {k,label} of spec.fields) {
@@ -3481,7 +3495,7 @@ function buildRecords() {
       if (out.some(r=>requiredDaily.some(([k])=>r[k]==null))) warns.push('Partial data. Earlier figures may appear provisionally. All required KPIs must be supplied for the final date.');
     }
   }
-  if(['daily','targets'].includes(Pn.type))for(const r of out)try{dbCheck(Pn.type,r.id,r)}catch(e){errors.push(r.id+' · '+e.message)}
+  if(['daily','targets'].includes(Pn.type))for(const r of out)try{dbCheck(Pn.type,r.id,r)}catch(e){errors.push((wn9(r.id)||r.name||'Employee')+' · '+e.message)}
   if(Pn.type==='matrix'&&out.length){
    const plan=buildMatrix(out,parseInt(Pn.period)).matrix,flat=matrixToRows(plan).slice(1);
    const canon=rows=>JSON.stringify(rows.map(x=>JSON.stringify(x)).sort());
@@ -3559,8 +3573,8 @@ async function commitUpload() {
 
 function checkMonth(ym) {
   const issues=[], snap=latestSnap(ym), ids=people(ym), year=ym.slice(0,4);
-  if(snap)for(const id of Object.keys(snap.data))if(!ids.includes(id))issues.push('Review WN '+id+' outside employment dates.');
-  if(snap)for(const [id,name,issue] of quality3(snap.date).issues)if(issue.includes('mismatch'))issues.push('Reconcile TF for '+id+' · '+issue);
+  if(snap)for(const id of Object.keys(snap.data))if(!ids.includes(id))issues.push('Review '+(wn9(id)||nameOf(ym,id))+' outside employment dates.');
+  if(snap)for(const [id,name,issue] of quality3(snap.date).issues)if(issue.includes('mismatch'))issues.push('Reconcile TF for '+(id||name)+' · '+issue);
   const wd=workdays(ym,null);
   const end=ym+'-'+pad(wd.cum.indexOf(wd.total)+1);
   for(const c of campaigns3().filter(c=>c.end.startsWith(ym))){
@@ -3571,7 +3585,7 @@ function checkMonth(ym) {
   else if(!validDay(snap.date)||snap.date.slice(0,7)!==ym||snap.date>today()||!wd.total)
     issues.push('The last report must cover at least '+end+' and cannot be in the future. Latest report '+snap.date+'.');
   if(!ids.length) issues.push('No consultants are available.');
-  for(const u of S.users) if(u.active && u.role==='sales' && !u.empId) issues.push(u.name+' needs a WN number.');
+  for(const u of S.users) if(u.active && u.role==='sales' && !u.empId) issues.push(u.name+' needs a Sales Master report link.');
   for(const a of S.adjust[ym]||[]) if(!ids.includes(a.emp)||!Number.isFinite(a.amount)) issues.push('Check adjustment for WN '+a.emp+'.');
   for(const id of ids) {
     const gaps=[], t=S.targets[ym]?.[id], r=snap?.data[id], u=userByEmp(id), group=planGroupOf(id,ym);
@@ -3590,7 +3604,7 @@ function checkMonth(ym) {
       for(const k of ['stf','ctf']) if(r[k]!=null && !Number.isFinite(r[k])) gaps.push('valid '+k);
     }
     if(!gaps.length && !Number.isFinite(person(ym,id).total)) gaps.push('valid payout');
-    if(gaps.length) issues.push('WN '+id+' · '+nameOf(ym,id)+' — '+gaps.join(', '));
+    if(gaps.length) issues.push((wn9(id)||'—')+' · '+nameOf(ym,id)+' — '+gaps.join(', '));
   }
   return {issues,ids,date:snap?.date};
 }
@@ -3637,10 +3651,10 @@ logout: signOut,
   cat: el => { sess.cat = el.dataset.cat; $('#cards').dataset.active = sess.cat; document.querySelectorAll('.cat-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === sess.cat)); },
   chart: el => { sess.chart = el.dataset.mode; render(); },
   sort: el => { const T = sess.team, k = el.dataset.k; if (T.sort === k) T.dir *= -1; else { T.sort = k; T.dir = k === 'name' ? 1 : -1; } render(); },
-  statement: () => { const id = ctxEmp(); if (id) saveFile('statement-' + id + '-' + sess.ym + '.html', statementHTML(sess.ym, id)); },
+  statement: () => { const id = ctxEmp(); if (id) saveFile('statement-' + (wn9(id)||"consultant") + '-' + sess.ym + '.html', statementHTML(sess.ym, id)); },
   payroll: () => {
     const ym = sess.ym, st = S.closed[ym]?.legacy ? 'Unverified' : isClosed(ym) ? 'Final' : 'Provisional', rows = [['WN Number', 'Name', 'Team', 'Month', 'Sales Bonus', 'Customer Bonus', 'Lines Bonus', 'Collection Bonus', 'Plan Bonus', 'Adjustments', 'Campaign rewards', 'Total Payable', 'Status']];
-    scopeIds(ym).map(id => person(ym, id)).forEach(r => rows.push([r.id, nameOf(ym, r.id), teamOf(r.id,ym), ym, r.res.sb.bonus.toFixed(2), r.res.cu.bonus.toFixed(2), r.res.li.bonus.toFixed(2), r.res.co.bonus.toFixed(2), r.res.total.toFixed(2), r.adj.toFixed(2), (r.reward||0).toFixed(2), r.total.toFixed(2), st]));
+    scopeIds(ym).map(id => person(ym, id)).forEach(r => rows.push([wn9(r.id), nameOf(ym, r.id), teamOf(r.id,ym), ym, r.res.sb.bonus.toFixed(2), r.res.cu.bonus.toFixed(2), r.res.li.bonus.toFixed(2), r.res.co.bonus.toFixed(2), r.res.total.toFixed(2), r.adj.toFixed(2), (r.reward||0).toFixed(2), r.total.toFixed(2), st]));
     saveFile('payroll-' + ym + '-' + st.toLowerCase() + '.csv', toCSV(rows));
   },
   'close-month': () => reviewMonth(sess.ym),
@@ -3656,13 +3670,13 @@ logout: signOut,
   'modal-close': () => closeModal(),
   'confirm-ok': () => { const fn = confirmFn; closeModal(); if (fn) fn(); },
   copy: async () => { const t = $('#copy-text'); try { await navigator.clipboard.writeText(t.value); toast('Copied.'); } catch (e) { t.select(); toast('Press Ctrl or Cmd + C to copy.'); } },
-  'master-export': () => saveFile('sales-master-with-ids.csv',toCSV([['Employee ID','Name','Sales Unit','Area Manager','Division Manager'],...masterRows().map(x=>[x.id,x.name,x.unit,x.area,x.divisionManager])])),
+  'master-export': () => saveFile('sales-master-with-ids.csv',toCSV([['WN Number','Name','Sales Unit','Area Manager','Division Manager'],...masterRows().map(x=>[wn9(x.id),x.name,x.unit,x.area,x.divisionManager])])),
   template: el => saveFile(el.dataset.type + '-template.csv', toCSV(templateRows(el.dataset.type))),
   import: () => commitUpload(),
   'calc-reset': () => { calcIn = null; render(); },
   'export-team': () => {
     const ym = sess.ym, rows = [['WN Number', 'Name', 'Turnover', 'Sales Target', 'STF%', 'Collected Amount', 'Collection TF%', 'MBC', 'CB', 'Avg Lines per Day', 'Sales Bonus', 'Customer Bonus', 'Lines Bonus', 'Collection Bonus', 'Adjustments','Campaign rewards', 'Total Bonus']];
-    scopeIds(ym).map(id => person(ym, id)).sort((a, b) => b.inp.stf - a.inp.stf).forEach(r => rows.push([r.id, nameOf(ym, r.id), r.inp.sales, r.tg.sales ?? '', r.inp.stf.toFixed(2), r.inp.std + r.inp.cod, r.inp.ctf.toFixed(2), r.inp.mbc, r.inp.cb, r.inp.lines, r.res.sb.bonus.toFixed(2), r.res.cu.bonus.toFixed(2), r.res.li.bonus.toFixed(2), r.res.co.bonus.toFixed(2), r.adj.toFixed(2), (r.reward||0).toFixed(2), r.total.toFixed(2)]));
+    scopeIds(ym).map(id => person(ym, id)).sort((a, b) => b.inp.stf - a.inp.stf).forEach(r => rows.push([wn9(r.id), nameOf(ym, r.id), r.inp.sales, r.tg.sales ?? '', r.inp.stf.toFixed(2), r.inp.std + r.inp.cod, r.inp.ctf.toFixed(2), r.inp.mbc, r.inp.cb, r.inp.lines, r.res.sb.bonus.toFixed(2), r.res.cu.bonus.toFixed(2), r.res.li.bonus.toFixed(2), r.res.co.bonus.toFixed(2), r.adj.toFixed(2), (r.reward||0).toFixed(2), r.total.toFixed(2)]));
     saveFile('commission-' + ym + '.csv', toCSV(rows));
   },
 
@@ -5358,7 +5372,7 @@ function viewDash() {
   const id = ctxEmp(), ym = sess.ym; rankCache = null; teamCache = null; celebrate = null;
   if(id&&layoutNow().recommend)return recDashboard(ym,id,person(ym,id));
   if (id && sess.focus && FOCUS[sess.focus]) return viewFocus();
-  if (!id) return empty('No WN number is linked to this sign-in', 'Ask your administrator to add your WN number to your user, so your targets and figures can be matched to you.');
+  if (!id) return empty('No Sales Master record is linked to this sign-in', 'Ask your administrator to link your Sales Master record, so your targets and figures can be matched to you.');
   const p = person(ym, id), { res, wd, tg, inp } = p;
   if (!p.hasTarget && !p.hasData) return empty('Nothing loaded for ' + ymLabel(ym) + ' yet', 'Your dashboard fills in as soon as this month\u2019s targets and the first daily figures are uploaded.');
   const done = isClosed(ym) || (wd.left === 0 && wd.elapsed > 0) || !p.hasData, projStf = p.projInp.stf, head = done ? res : p.proj, headTotal = done ? p.total : p.projTotal;
@@ -5595,9 +5609,9 @@ function stockLocked(t,k){return t!=='matrix'&&isClosed(k.slice(0,7))}
 function stockRows(t,k){
  const v=stockBox(t,k)?.[k];if(!v)return [];
  if(t==='matrix')return matrixToRows(v);
- if(t==='customers')return [templateRows(t)[0],...Object.entries(v.by).flatMap(([id,rows])=>rows.map(r=>[id,r.c,r.n,r.s,r.p]))];
- if(t==='recovery')return [[...templateRows(t)[0],'Follow-up'],...v.rows.map(r=>[r.id,r.code,r.cname,r.amount,r.days,r.status||'To contact'])];
- return [SPECS[t].fields.map(f=>f.label.replace(' (optional)','')),...Object.entries(v).map(([id,r])=>SPECS[t].fields.map(({k:key})=>key==='empId'?id:key==='name'?r.name||nameOf(k.slice(0,7),id):r[key]==null?'':(['stf','ctf'].includes(key)?r[key]+'%':r[key])))];
+ if(t==='customers')return [templateRows(t)[0],...Object.entries(v.by).flatMap(([id,rows])=>rows.map(r=>[wn9(id),r.c,r.n,r.s,r.p]))];
+ if(t==='recovery')return [[...templateRows(t)[0],'Follow-up'],...v.rows.map(r=>[wn9(r.id),r.code,r.cname,r.amount,r.days,r.status||'To contact'])];
+ return [SPECS[t].fields.map(f=>f.label.replace(' (optional)','')),...Object.entries(v).map(([id,r])=>{const row=SPECS[t].fields.map(({k:key})=>key==='empId'?wn9(id):key==='name'?r.name||nameOf(k.slice(0,7),id):r[key]==null?'':(['stf','ctf'].includes(key)?r[key]+'%':r[key]));recordKey9.set(row,id);return row})];
 }
 function stockEntries(){
  return stockTypes.flatMap(t=>(t==='daily'?Object.values(S.daily).flatMap(x=>Object.keys(x)):Object.keys(stockBox(t,'')||{})).map(k=>({t,k}))).sort((a,b)=>b.k.localeCompare(a.k));
@@ -5623,7 +5637,7 @@ function stockPage(page=0){
  const {data,t,k}=stockPreview, q=$('#row-search').value.toLowerCase(),rows=data.slice(1).filter(r=>r.join(' ').toLowerCase().includes(q)),last=Math.max(0,Math.ceil(rows.length/40)-1);
  page=clamp(page,0,last);stockPreview.page=page;
  const edit=['daily','targets'].includes(t)&&!stockLocked(t,k);
- $('#stock-table').innerHTML=`<table class="tbl"><thead><tr>${edit?'<th>Action</th>':''}${data[0].map(h=>'<th>'+esc(h)+'</th>').join('')}</tr></thead><tbody>${rows.slice(page*40,page*40+40).map(row=>`<tr>${edit?'<td>'+wcButton('stock-edit','Edit','data-id="'+esc(row[0])+'"')+'</td>':''}${row.map(x=>'<td>'+esc(x)+'</td>').join('')}</tr>`).join('')}</tbody></table>`;
+ $('#stock-table').innerHTML=`<table class="tbl"><thead><tr>${edit?'<th>Action</th>':''}${data[0].map(h=>'<th>'+esc(h)+'</th>').join('')}</tr></thead><tbody>${rows.slice(page*40,page*40+40).map(row=>`<tr>${edit?'<td>'+wcButton('stock-edit','Edit','data-id="'+esc(recordKey9.get(row))+'"')+'</td>':''}${row.map((x,j)=>'<td>'+esc(!j&&recordKey9.has(row)&&!x?'—':x)+'</td>').join('')}</tr>`).join('')}</tbody></table>`;
  $('#stock-page').innerHTML=wcButton('stock-prev','Previous',page?'':'disabled')+' '+rows.length+' results · '+(page+1)+' / '+(last+1)+' '+wcButton('stock-next','Next',page<last?'':'disabled');
 }
 function stockShow(t,k){
@@ -5646,7 +5660,7 @@ function editEntry(id){
  const {t,k}=stockPreview;
  if(!['daily','targets'].includes(t)||stockLocked(t,k))return;
  const row=stockBox(t,k)[k][id];
- openModal(`<h3>${esc(id)} · ${esc(nameOf(k.slice(0,7),id))}</h3>
+ openModal(`<h3>${esc(wn9(id)||'—')} · ${esc(nameOf(k.slice(0,7),id))}</h3>
  <form id="wc-edit" data-id="${esc(id)}" class="upl"><div class="formgrid">${SPECS[t].fields.filter(f=>!['name','empId'].includes(f.k)).map(f=>`<label class="field">${esc(f.label)}<input class="input" name="${f.k}" type="number" step="any" value="${esc(row[f.k]??'')}"></label>`).join('')}</div>
  ${wcNote('Enter percentages as points (95.5 means 95.5%). Blank fields keep previous figures. Enter zero for no activity.')}
  ${t==='daily'?'<label class="check"><input type="checkbox" name="derive"> Recalculate both TF percentages from targets</label>':''}
@@ -5763,7 +5777,7 @@ function transact3(label,detail,fn){
 const actions3={},forms3={};
 ACT.v3=el=>{const {do:k,value:v}=el.dataset;if((admin3()||['score','jump','bottom','history','detail','more','campaigns'].includes(k))&&actions3[k])actions3[k](v,el)};
 document.addEventListener('submit',e=>{const f=e.target;if(!admin3()||!f.getAttribute('id')?.startsWith('fm-'))return;e.preventDefault();forms3[f.getAttribute('id').slice(3)]?.(Object.fromEntries(new FormData(f)),f)});
-const idOptions=()=>S.users.filter(u=>u.role==='sales'&&u.empId).map(u=>[u.empId,u.name+' · '+u.empId]);
+const idOptions=()=>S.users.filter(u=>u.role==='sales'&&u.empId).map(u=>[u.empId,u.name+' · '+(wn9(u.empId)||u.username)]);
 const status3=p=>!p.hasData?'Missing':p.stale?'Stale':p.inp.stf>=100?'Target reached':p.projInp.stf>=100?'On pace':'Behind';
 function score3(p){
  const i=p.inp,t=p.tg,lines=[['Sales TF',35,i.stf,100],['Collection TF',30,i.ctf,100],['MBC',15,i.mbc,t.mbc>0?t.mbc:30],['Customer balance',10,i.cb,t.cb>0?t.cb:2],['Lines / day',10,i.lines,t.lines>0?t.lines:11]];
@@ -5793,7 +5807,7 @@ actions3.more=()=>{
 };
 actions3.bottom=v=>{closeModal();actions3.jump(v)};
 function myPage3(section){
- const ym=sess.ym,id=ctxEmp();if(!id)return empty('No WN number','Ask your administrator to link your sign-in.');
+ const ym=sess.ym,id=ctxEmp();if(!id)return empty('No report link','Ask your administrator to link your sign-in.');
  const p=person(ym,id),s=score3(p),plan=coachingPlan(p),done=isClosed(ym)||!p.wd.left;
  if(section==='earn')return stats3(box3('Plan commission',cash3(p.res.total)),box3('Adjustments',cash3(p.adj)),box3('Campaign awards',cash3(p.reward||0)),box3('Total',cash3(p.total),isClosed(ym)?'Closed':'Provisional'))+
  '<div class="row">'+wcButton('statement','Download statement')+btn3('history','Export history')+'</div>'+history3(ym,id)+wcJourney(ym,id,p)+wcChange(ym,id,p)+dashExtras(ym,id,p);
@@ -5908,7 +5922,7 @@ actions3.transfer=()=>pop3('Effective assignment','transfer',select3('id','Consu
 forms3.transfer=x=>{
  if(isClosed(x.month)||(S.assignments||[]).some(a=>a.month===x.month&&a.id===x.id))return err3('Month closed or assignment already present.');
  if(x.plan&&!S.matrices[planKey(x.month.slice(0,4),x.plan)])return err3('Upload this plan for the selected year first.');
- transact3('Assignment added',x.id+' '+x.month,()=>{(S.assignments||=[]).push(x)});
+ transact3('Assignment added',(wn9(x.id)||nameOf(x.month,x.id))+' '+x.month,()=>{(S.assignments||=[]).push(x)});
 };
 for(const [key,kind] of [['removeOff','events'],['rmtransfer','assignments']])actions3[key]=j=>confirmBox('Remove entry?','Only open months will be recalculated.','Remove',()=>transact3('Entry removed',JSON.stringify(S[kind][j]),()=>S[kind].splice(+j,1)),true);
 
@@ -5979,7 +5993,7 @@ actions3.finish=k=>{
 };
 actions3.budget3=k=>{const c=campBy(k);pop3('Update campaign budget','budget3',input3('budget','Budget','number',c.budget,'required min="0" step="any"')+'<input type="hidden" name="key" value="'+k+'">')};
 forms3.budget3=x=>{const c=campBy(x.key);if(c&&!c.final&&!isClosed(c.end.slice(0,7)))transact3('Budget updated',c.name+' '+x.budget,()=>c.budget=+x.budget)};
-function campaignRows3(c){return [['WN','Name','Target','Actual','Reward','Status'],...c.ids.map(id=>{const r=result3(c,id);return [id,nameOf(c.end.slice(0,7),id),r.goal,r.actual,r.reward,c.final?'Final':'Estimate']})]}
+function campaignRows3(c){return [['WN','Name','Target','Actual','Reward','Status'],...c.ids.map(id=>{const r=result3(c,id);return [wn9(id),nameOf(c.end.slice(0,7),id),r.goal,r.actual,r.reward,c.final?'Final':'Estimate']})]}
 actions3.winners=k=>book3('Campaign-results',[['Results',campaignRows3(campBy(k))]]);
 function awards3(ym,id){return campaigns3().filter(c=>c.final&&c.end.slice(0,7)===ym).flatMap(c=>c.final.filter(r=>r.id===id&&r.reward>0).map(r=>({name:c.name,amount:r.reward})))}
 
@@ -6001,7 +6015,7 @@ function book3(name,sheets){
  X.writeFile(b,name+'.xlsx',{compression:true});
 }
 function payRows3(ym,rows){
- return [['WN','Name','Division','Team','Sales','Sales bonus','Customer bonus','Lines bonus','Collection bonus','Adjustment','Awards','Payable','Status'],...rows.map(p=>[p.id,nameOf(ym,p.id),division3(p.id,ym),teamOf(p.id,ym),p.inp.sales,p.res.sb.bonus,p.res.cu.bonus,p.res.li.bonus,p.res.co.bonus,p.adj,p.reward||0,p.total,S.closed[ym]?.legacy?'Unverified':isClosed(ym)?'Final':'Provisional'])];
+ return [['WN','Name','Division','Team','Sales','Sales bonus','Customer bonus','Lines bonus','Collection bonus','Adjustment','Awards','Payable','Status'],...rows.map(p=>[wn9(p.id),nameOf(ym,p.id),division3(p.id,ym),teamOf(p.id,ym),p.inp.sales,p.res.sb.bonus,p.res.cu.bonus,p.res.li.bonus,p.res.co.bonus,p.adj,p.reward||0,p.total,S.closed[ym]?.legacy?'Unverified':isClosed(ym)?'Final':'Provisional'])];
 }
 const month3=()=>sess.cal3||sess.ym;
 function quality3(d,box=S.daily[d.slice(0,7)]?.[d]||{}){
@@ -6021,7 +6035,7 @@ function quality3(d,box=S.daily[d.slice(0,7)]?.[d]||{}){
  if(t?.collection>0&&r.ctf!=null&&r.std!=null&&Math.abs(r.ctf-(r.std+(r.cod||0))/t.collection*100)>.51)problems.push('Collection TF mismatch');
  if((r.mbc!=null&&(!Number.isInteger(r.mbc)||r.mbc<0))||(r.cb!=null&&!Number.isInteger(r.cb))||r.lines<0)problems.push('Invalid count');
  }
- return [id,nameOf(m,id),problems.join(' · ')||'OK'];
+ return [wn9(id),nameOf(m,id),problems.join(' · ')||'OK'];
  });
  return {rows,issues:rows.filter(r=>r[2]!=='OK'),n:rows.length};
 }
@@ -6051,7 +6065,7 @@ actions3.quality=()=>{
 actions3.monthfile=()=>{
  const m=month3(),{rows,total,parts,r}=reconcile3(m),sheets=[['Payroll',payRows3(m,rows)],['Reconciliation',[['Measure','Result'],['Payable',total],['Components',parts],['Difference',total-parts],...r.issues.map(x=>['Check',x])]]],quality=[['Report date','WN','Name','Checks']];
  for(const [t,k] of stockEntries().map(x=>[x.t,x.k]))if(k.startsWith(m)){sheets.push([t==='daily'?k:stockName(t),stockRows(t,k)]);if(t==='daily')quality.push(...quality3(k).rows.map(r=>[k,...r]))}
- sheets.push(['Quality',quality],['Adjustments',[['WN','Reason','Amount'],...(S.adjust[m]||[]).map(a=>[a.emp,a.reason,a.amount])]]);
+ sheets.push(['Quality',quality],['Adjustments',[['WN','Reason','Amount'],...(S.adjust[m]||[]).map(a=>[wn9(a.emp),a.reason,a.amount])]]);
  const plans=new Set(rows.map(p=>planGroupOf(p.id,m)));
  [...plans].forEach((g,i)=>sheets.push(['Plan '+(i+1),matrixToRows(matrixFor(m,null,g))]));
  campaigns3().filter(c=>c.end.startsWith(m)).forEach((c,i)=>sheets.push(['Campaign '+(i+1),campaignRows3(c)]));
@@ -6062,7 +6076,7 @@ function diff3(m,a,b){
  const rows=unique3([...Object.keys(a),...Object.keys(b)]).map(id=>{
  const calc=r=>r?computeAll(matrixFor(m,id),inputsFrom(S.targets[m]?.[id]||{},r)).total:0;
  const old=calc(a[id]),next=calc(b[id]);
- return [esc(id),esc(nameOf(m,id)),...['sales','std','cod','mbc','cb','lines'].map(k=>num((b[id]?.[k]||0)-(a[id]?.[k]||0))),cash3(old),cash3(next),deltaCash(next-old)];
+ return [esc(wn9(id)||'—'),esc(nameOf(m,id)),...['sales','std','cod','mbc','cb','lines'].map(k=>num((b[id]?.[k]||0)-(a[id]?.[k]||0))),cash3(old),cash3(next),deltaCash(next-old)];
  });
  return table3(['WN','Consultant','Δ sales','Δ collected','Δ COD','Δ MBC','Δ CB','Δ lines','Old bonus','New bonus','Change'],rows)+wcNote('Comparison uses the dated rows and current monthly plan. Absent cells count as zero here. Adjustments and campaign awards are excluded.');
 }
@@ -6082,7 +6096,7 @@ function impact3(t,k,next){
  stockBox(t,k)[k]=next;
  after=ids.map(id=>person(m,id).total);
  }finally{S=orig;rangeCache=rc}
- const rows=ids.map((id,j)=>[esc(id),esc(nameOf(m,id)),cash3(before[j]),cash3(after[j]),deltaCash(after[j]-before[j])]).filter((r,j)=>Math.abs(after[j]-before[j])>.004);
+ const rows=ids.map((id,j)=>[esc(wn9(id)||'—'),esc(nameOf(m,id)),cash3(before[j]),cash3(after[j]),deltaCash(after[j]-before[j])]).filter((r,j)=>Math.abs(after[j]-before[j])>.004);
  return fold3('Payout impact · '+m+' · '+rows.length+' changed · '+deltaCash(sum3(after,x=>x)-sum3(before,x=>x)),table3(['WN','Consultant','Current','Proposed','Change'],rows)+miniRow('Proposed payroll',cash3(sum3(after,x=>x))));
 }
 function preview3(p,b){
@@ -6118,12 +6132,12 @@ actions3.bulkedit=()=>{
 forms3.bulkedit=x=>{
  const {t,k}=stockPreview,old=stockBox(t,k)[k],arr=[],seen=new Set();
  for(const line of x.rows.trim().split(/\r?\n/)){
- const [wn,val,extra]=line.trim().split(/\s+/),id=normId(wn),v=parseNum(val,['stf','ctf'].includes(x.field));
+ const [wn,val,extra]=line.trim().split(/\s+/),id=link9(wn),v=parseNum(val,['stf','ctf'].includes(x.field));
  if(!old[id]||seen.has(id)||extra||v==null||(['cb','mbc'].includes(x.field)&&!Number.isInteger(v))||(['mbc','lines'].includes(x.field)&&v<0)||(t==='targets'&&['sales','collection'].includes(x.field)&&v<=0))return err3('Invalid or duplicate entry · '+line);
  seen.add(id);arr.push({id,[x.field]:v});
  }
  const next=mergeRows(old,arr,false,t==='daily');
- correction3(t,k,'Bulk correction · '+x.field,next,arr.map(r=>[esc(r.id),old[r.id][x.field]??'—',r[x.field]]));
+ correction3(t,k,'Bulk correction · '+x.field,next,arr.map(r=>[esc(wn9(r.id)||'—'),old[r.id][x.field]??'—',r[x.field]]));
 };
 function correction3(t,k,label,next,changes){
  openModal('<h3>Review changes · '+esc(k)+'</h3>'+table3(['Record','Before','After'],changes)+impact3(t,k,next)+'<div class="modal-foot">'+wcButton('modal-close','Cancel')+wcButton('confirm-ok','Confirm changes')+'</div>',true);
@@ -6509,7 +6523,7 @@ function aiTeam(t){
 }
 function aiMine(t,q){
  const y=sess.ym,id=me().empId,end=isClosed(y);
- if(!id)return aiResult('Account setup','Ask your admin to link your WN number.','account');
+ if(!id)return aiResult('Account setup','Ask your admin to link your Sales Master record.','account');
  const p=person(y,id),i=p.inp,r=p.res;
  if(!p.hasData)return aiResult('Waiting for figures','Ask your admin to check your WN number and daily upload.','earn');
  if(t==='pay')return aiResult((end?'Recorded commission ':'Current estimate ')+cash3(p.total),keys4.map(k=>labels4[k]+'  '+cash3(r[k].bonus)).join('\n')+'\nAdjustments  '+cash3(p.adj)+'\nCampaigns  '+cash3(p.reward||0)+(!aiReady(p)?'\nReport incomplete or carried forward. Check with your admin.':''),'earn');
@@ -6724,7 +6738,7 @@ function studioConfig(){
  <div id="recPanel" hidden><h3 id="recTitle">Preset options</h3><p class="small muted">Commission is off by default. Turn it on to show every consultant their own achieved and remaining commission. Hiding a card keeps its figures available in other sections.</p><b id="recCount"></b>${act('recReset','Restore defaults')}<div id="recList">${recControls(studioDraft.recOptions,studioDraft.two)}</div></div><div id="sectionChoices">${sectionChoices()}</div>
 
  <p class="small muted">These are display preferences. Hidden home metrics can still appear in reports and the assistant.</p></div>
- <div class="card stViewer"><div class="stStatus" id="layoutStatus" role="status"></div><div class="row"><strong>Live preview</strong><select class="input" id="previewName" aria-label="Preview consultant">${ids.map(id=>`<option value="${esc(id)}" ${id===studioPerson?'selected':''}>${esc(nameOf(sess.ym,id))} · ${esc(id)}</option>`).join('')}</select>${act('device',studioPhone?'Wide preview':'Phone preview')}</div>
+ <div class="card stViewer"><div class="stStatus" id="layoutStatus" role="status"></div><div class="row"><strong>Live preview</strong><select class="input" id="previewName" aria-label="Preview consultant">${ids.map(id=>`<option value="${esc(id)}" ${id===studioPerson?'selected':''}>${esc(nameOf(sess.ym,id))} · ${esc(wn9(id)||'—')}</option>`).join('')}</select>${act('device',studioPhone?'Wide preview':'Phone preview')}</div>
  <p class="small muted">Read-only · ${esc(ymLabel(sess.ym))} · Some tiles appear only when reports or campaigns are available.</p>
  <iframe id="studioFrame" sandbox title="Consultant dashboard preview"></iframe>
 <p>Consultants receive the saved layout at their next sign-in.</p></div></div></div>`;
