@@ -449,14 +449,14 @@ export async function handle(db,body,ip='unknown',starter='',env={}){
   if(isMgr(u)&&op==='coach'){
    if(firstLogin(u))err('Change your temporary password first.',403);
    const cfg=await first(tx,'SELECT app FROM shared WHERE singleton=1');
-   return await coach(tx,u,p,cfg,env)
+   return await coach(db,tx,u,p,cfg,env)
   }
   if(isMgr(u)){const result=await managerRequest(tx,u,op,p,starter);await tx.commit();return result}
   const a=await first(tx,'SELECT * FROM shared WHERE singleton=1');if(!a)err('Run Turso_Setup.sql first',503);
   if(firstLogin(u)&&!['change_password','logout'].includes(op))err('Change your temporary password before opening the portal.',403);
   let r;
   if(['heartbeat','load','login_activity'].includes(op)&&Number(u.seen_at)<Date.now()-15000)await q(tx,'UPDATE sessions SET seen_at=? WHERE digest=?',[Date.now(),u.digest]);
-  if(op==='coach')return await coach(tx,u,p,a,env);
+  if(op==='coach')return await coach(db,tx,u,p,a,env);
   if(op==='directory'){await queue6(tx);r=await directory(tx,u,p,a,expected)}
   else if(op==='load')r=await load(tx,u,a);
   else if(op==='save')r=await save(tx,u,a,expected,p,starter);
@@ -523,10 +523,10 @@ function policy7(b,role){
  const enabled=!!b.ai&&(role!=='sales'||b.salesAI!==false)&&(rules.enabled??!manager);
  const features=Object.keys(topics7).filter(k=>!(role==='sales'&&['support','draft','team','compare','summary'].includes(k))&&!(role==='area_manager'&&k==='compare')&&rules[k]!==false);
  const limit=Number(rules.limit);
- return {enabled,features,limit:Number.isInteger(limit)&&limit>=1&&limit<=100?limit:10,provider:c.provider==='nim'?'nim':'router',fallback:c.fallback===true}
+ return {enabled,features,limit:Number.isInteger(limit)&&limit>=1&&limit<=100?limit:10,provider:'router',fallback:true}
 }
 function model7(nv,b,env){
- const model=String(nv?(b.coach7?.nimModel||env.NVIDIA_MODEL||''):env.OPENROUTER_MODEL||'').trim().replace(/^["']|["']$/g,'').trim();
+ const model=String(nv?(env.NVIDIA_MODEL||'qwen/qwen4-35b-a3b'):env.OPENROUTER_MODEL||'').trim().replace(/^["']|["']$/g,'').trim();
  const key=String(nv?env.NVIDIA_API_KEY||'':env.OPENROUTER_API_KEY||'').trim().replace(/^Bearer\s+/i,'');
  return {model,key}
 }
@@ -534,23 +534,12 @@ async function provider7(nv,b,env,prompt,probe){
  const {key,model}=model7(nv,b,env),name=nv?'NVIDIA NIM':'OpenRouter';
  if(!model||!key||/\s|:.*\/\//.test(model))err(name+' needs a key and the exact chat model ID.',503);
  try{
- const res=await fetch(nv?'https://integrate.api.nvidia.com/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions',{method:'POST',redirect:'error',signal:AbortSignal.timeout(25000),headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,max_tokens:probe?400:1000,messages:[{role:'user',content:prompt}]})});
- if(!res.ok)err(name+' HTTP '+res.status+'. '+(res.status===404?'Model or route unavailable. Check the exact hosted chat model ID in AI Settings.':res.status===429?'Provider rate limit reached.':'Check provider access, model and credits.'),502);
+ const res=await fetch(nv?'https://integrate.api.nvidia.com/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions',{method:'POST',redirect:'error',signal:AbortSignal.timeout(25000),headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,...(nv&&model==='qwen/qwen4-35b-a3b'?{chat_template_kwargs:{enable_thinking:false}}:{}),max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+ if(!res.ok)err(name+' HTTP '+res.status+'. '+(res.status===404?'Model or route unavailable. Check the model ID in Cloudflare.':res.status===429?'Provider rate limit reached.':'Check provider access, model and credits.'),502);
  const advice=(await res.json()).choices?.[0]?.message?.content;
  if(typeof advice!=='string'||!advice.trim())err(name+' returned no text. Try another chat model.',502);
  return advice.trim().slice(0,5000)
  }catch(e){if(e.status===502)throw e;err(name+' timed out or returned an unreadable response.',502)}
-}
-async function catalog7(env){
- const {key}=model7(true,{},env);
- if(!key)err('Missing NVIDIA_API_KEY',503);
- try{
- const res=await fetch('https://integrate.api.nvidia.com/v1/models',{redirect:'error',signal:AbortSignal.timeout(12000),headers:{Authorization:'Bearer '+key}});
- if(!res.ok)err('NVIDIA catalogue HTTP '+res.status+'. Enter the model ID manually from NVIDIA Build.',502);
- const models=(await res.json()).data.map(x=>x.id).filter(x=>typeof x==='string'&&/^[a-z0-9._/-]{1,160}$/i.test(x)).sort();
- if(!models.length)err('No models found.',502);
- return {models}
- }catch(e){if(e.status===502)throw e;err('Catalogue unavailable. Copy the hosted chat model ID from NVIDIA Build.',502)}
 }
 async function facts7(tx,u,p,feature){
  const scope=u.role==='sales'?' AND s.id=?':isMgr(u)?' AND s.division_manager=?'+(u.role==='area_manager'?' AND s.area_manager=?':''):'';
@@ -595,31 +584,64 @@ async function facts7(tx,u,p,feature){
  }
  return {asOf,facts,legend,coverage:matched.length+' of '+latest.length+' latest rows matched · '+data[0].reporting+' reporting this month'}
 }
-async function coach(tx,u,p,a,env){
- const app=parse(a.app),b=app.office||{},cfg=policy7(b,u.role),probe=p.test===true,feature=p.feature??'collection';
- if(probe||p.catalog)requireAdmin(u);
- if(p.info){await tx.commit();return cfg}
- if(p.catalog){await tx.commit();return catalog7(env)}
- if(!cfg.enabled||(!probe&&!cfg.features.includes(feature)))err('Coaching unavailable for this role or topic.',403);
- const provider=p.provider||cfg.provider;
- if(!['nim','router'].includes(provider))err('Unknown provider');
- if(!probe&&(!month(p.month)||app.closed?.[p.month]))err('Select an open reporting month.');
- if(feature==='chat'&&(!clean(p.question)||clean(p.question).length>700))err('Enter a question of up to 700 characters.');
- let r;
+async function notify8(db,source,detail){
  try{
- if(!probe)r=await facts7(tx,u,p,feature);
+ await q(db,'CREATE TABLE IF NOT EXISTS ai_events (key TEXT PRIMARY KEY,stamp INTEGER,source TEXT,detail TEXT,hits INTEGER)');
+ const key=dubaiToday()+'|'+source+'|'+detail;
+ await q(db,'INSERT INTO ai_events VALUES(?,?,?,?,1) ON CONFLICT(key) DO UPDATE SET stamp=excluded.stamp,hits=hits+1',[key,Date.now(),source,detail]);
+ await q(db,'DELETE FROM ai_events WHERE stamp<?',[Date.now()-30*86400000]);
+ }catch{}
+}
+async function coach(db,tx,u,p,a,env){
+ const app=parse(a.app),b=app.office||{},cfg=policy7(b,u.role);
+ if(p.test||p.catalog||p.alerts)requireAdmin(u);
+ if(p.alerts){
+ const exists=await first(tx,"SELECT name FROM sqlite_master WHERE name='ai_events'");
+ const alerts=exists?await rows(tx,'SELECT stamp,source,detail,hits FROM ai_events ORDER BY stamp DESC LIMIT 60'):[];
+ await tx.commit();return {alerts}
+ }
+ if(p.test||p.catalog)err('Manual provider selection is disabled.',403);
+ if(p.info){await tx.commit();return cfg}
+ const auto=p.auto===true;
+ const feature=auto?['collection','daily','summary','team','sales','risk','customers','lines'].find(k=>cfg.features.includes(k)):p.feature??'collection';
+ if(!cfg.enabled||!cfg.features.includes(feature)){
+ if(auto){await tx.commit();return {}}
+ err('Coaching unavailable for this role or topic.',403)
+ }
+ if(!month(p.month)||app.closed?.[p.month]){await tx.commit();return {}}
+ if(feature==='chat'&&(!clean(p.question)||clean(p.question).length>700))err('Enter a question of up to 700 characters.');
+ let r,cacheKey;
+ const day=dubaiToday(),now=Date.now();
+ try{
+ r=await facts7(tx,u,auto?{month:p.month}:p,feature);
+ if(auto){
+ cacheKey=await digest(JSON.stringify([u.id,u.role,u.wn,u.area,u.division,p.month,feature,!!p.ar,r.asOf,r.facts,day]));
+ await q(tx,'CREATE TABLE IF NOT EXISTS ai_brief (key TEXT PRIMARY KEY,expires INTEGER,advice TEXT)');
+ const hit=await first(tx,'SELECT advice FROM ai_brief WHERE key=? AND expires>?',[cacheKey,now]);
+ if(hit){await tx.commit();return hit.advice?{advice:hit.advice,asOf:r.asOf,coverage:r.coverage,legend:[]}:{}}
+ await q(tx,'DELETE FROM ai_brief WHERE expires<=?',[now]);
+ }
  await q(tx,'CREATE TABLE IF NOT EXISTS coach_limit(person TEXT PRIMARY KEY,day TEXT,n INTEGER)');
- const d=dubaiToday(),row=await first(tx,'SELECT day,n FROM coach_limit WHERE person=?',[u.id]);
- const n=row?.day===d?Number(row.n):0;
- if(n>=cfg.limit)err('Daily coaching limit reached.',429);
- await q(tx,'INSERT OR REPLACE INTO coach_limit(person,day,n) VALUES(?,?,?)',[u.id,d,n+1]);
+ const row=await first(tx,'SELECT day,n FROM coach_limit WHERE person=?',[u.id]),n=row?.day===day?Number(row.n):0;
+ if(n>=cfg.limit){await tx.commit();await notify8(db,'Usage','Daily request allowance reached');return {}}
+ if(auto)await q(tx,"INSERT OR REPLACE INTO ai_brief VALUES(?,?,'')",[cacheKey,now+300000]);
+ await q(tx,'INSERT OR REPLACE INTO coach_limit(person,day,n) VALUES(?,?,?)',[u.id,day,n+1]);
  await tx.commit()
- }catch(e){if(e.status)throw e;console.error('Coach report or quota',e.code||e.name);err('Unable to read the coaching report or usage counter. Check Worker logs for Coach report or quota.',503)}
- const prompt=probe?'Reply only with OK.':'You are a sales performance coach. '+topics7[feature]+' Respond in '+(p.ar?'Arabic':'English')+'. Use at most 150 words. No invented amounts, names, threats, employment judgments or commission advice. Use only available indicators. Null means missing. Forecast is linear, not guaranteed. Pace compares actual to prorated targets, except average lines. CB projections are indicative. Use numbered aliases exactly. '+JSON.stringify(r.facts)+(feature==='chat'?' Question: '+clean(p.question):'');
- let used=provider,advice;
- try{advice=await provider7(used==='nim',b,env,prompt,probe)}
- catch(e){if(probe||!cfg.fallback||!p.allowFallback)throw e;used=provider==='nim'?'router':'nim';advice=await provider7(used==='nim',b,env,prompt,false)}
- return probe?{ok:true}:{advice,asOf:r.asOf,provider:used,legend:r.legend,coverage:r.coverage}
+ }catch(e){
+ if(e.status===403)throw e;
+ try{tx.close()}catch{}
+ await notify8(db,'Reports',e.status===422?e.message:'Report or usage database unavailable');
+ return {}
+ }
+ const prompt='You are a sales performance coach. '+topics7[feature]+' Respond in '+(p.ar?'Arabic':'English')+'. Use at most '+(auto?65:150)+' words. No invented amounts, names, threats, employment judgments or commission advice. Only use supplied indicators. Null means missing. Pace compares actual to prorated targets except average lines. Forecast is linear. Keep numbered aliases. '+JSON.stringify(r.facts)+(feature==='chat'?' Question: '+clean(p.question):'');
+ let advice;
+ for(const nv of [false,true]){
+ try{advice=await provider7(nv,b,env,prompt,false);break}
+ catch(e){await notify8(db,nv?'NVIDIA NIM':'OpenRouter',(e.status===502||e.status===503?e.message:'Provider unavailable')+(nv?' · No advice returned.':' · NVIDIA fallback requested.'))}
+ }
+ if(!advice)return {};
+ if(auto)try{await q(db,'UPDATE ai_brief SET advice=?,expires=? WHERE key=?',[advice,now+86400000,cacheKey])}catch{await notify8(db,'Reports','Advice cache unavailable')}
+ return {advice,asOf:r.asOf,legend:r.legend,coverage:r.coverage}
 }
 async function snapshot(tx,u,rev){
  await q(tx,'CREATE TABLE IF NOT EXISTS report_snapshots(slot INTEGER PRIMARY KEY,created INTEGER,author TEXT)');

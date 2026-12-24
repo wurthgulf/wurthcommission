@@ -27,7 +27,7 @@ const service = {
   const url=new URL(request.url);
   if(url.pathname==='/api/health') {
    if(request.method!=='GET')return new Response('Method not allowed',{status:405});
-   return Response.json({ok:true,phase:3,managerViews:14,consultantTools:10,collectionFocus:true,performanceCoach:1,service:'Würth Commission Worker'},{headers:{'Cache-Control':'no-store'}});
+   return Response.json({ok:true,phase:3,managerViews:14,consultantTools:10,collectionFocus:true,performanceCoach:1,autoCoach:true,service:'Würth Commission Worker'},{headers:{'Cache-Control':'no-store'}});
   }
   if(url.pathname.startsWith('/api/')){
    if(url.pathname!=='/api/commission')return new Response('Not found',{status:404});
