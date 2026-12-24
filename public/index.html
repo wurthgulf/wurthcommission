@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-PwGuoknAErADSuaY83JuuBz9scoj7OolF7F6dkiW6yo='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-2Jsm7SJMo3+VjfOlQG/oT17V1y5SD1F7wUtJw1be72I='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -268,7 +268,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 @container(max-width:920px){.mxAlerts,.mxChart{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container(max-width:560px){.mxAlerts,.mxChart{grid-template-columns:repeat(2,minmax(0,1fr))}.mxLayout .mgWrap .mgBox{padding:14px}.mxTitle h1{font-size:23px}.mxTitle button{padding:8px}.mxFilters label{flex-basis:100px}}
 </style><style>.ops6 details,.studio details.card{padding:14px;margin:8px 0;border:1px solid #8995aa42;border-radius:13px}.ops6 summary,.studio details.card summary{font-weight:700;cursor:pointer}.fields6{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px;margin:16px 0}.fields6 label{font-size:13px}.coach6{padding:14px;border-radius:14px;background:linear-gradient(130deg,#8b98ba19,#339d8a15);margin-top:12px}.coach6 button{margin:4px}.coach6 p{font-size:13px;line-height:1.6}.ops6 input[type=checkbox]{accent-color:#c00}</style><style>.coach7{padding:0;border:0;border-radius:20px;background:white;color:#152239;width:min(700px,94vw);max-height:90dvh;overflow:auto;margin:auto;box-shadow:0 22px 100px #00132a52}.coach7::backdrop{background:#0d182ac4}.hero7{padding:22px;color:#fff;background:linear-gradient(125deg,#192f48,#151c2a 65%,#781c28);border-radius:15px}.hero7 h2{color:white;font-size:24px;margin:7px 0}.hero7 p,.hero7 small{color:#e2eaf5}.grid7{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:14px;align-items:center}.inside7{padding:20px}.coach7 p,.panel7 p{line-height:1.6;font-size:14px;margin:14px 0}.panel7 td,.panel7 th{text-align:center;padding:12px}.panel7 th:first-child{text-align:left}.panel7 .switch7{appearance:none;width:37px;height:21px;border:0;background:#728094;border-radius:15px;cursor:pointer;vertical-align:middle;padding:3px}.panel7 .switch7:checked{background:#c00}.panel7 .switch7:before{content:"";display:block;background:white;width:15px;height:15px;border-radius:100%}.panel7 .switch7:checked:before{transform:translateX(16px)}.panel7 input[type=number]{width:72px;padding:7px}.answer7:not(:empty){padding:17px;background:#eef5fc;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}.coach7 .input{width:100%;margin-top:6px}.coach7 textarea{resize:vertical}.panel7 .hero7{margin-bottom:16px}.panel7 h3{margin-top:22px}
-</style><style>.brief8[hidden]{display:none!important}.brief8{margin:12px 0;padding:18px 20px;border-radius:15px;background:linear-gradient(120deg,#173349,#172033);border-left:4px solid #e31d25}.brief8,.brief8 :is(strong,small,p){color:#fff!important;-webkit-text-fill-color:#fff!important}.brief8 p{white-space:pre-line;margin:10px 0 0;line-height:1.55}.brief8 small{opacity:.84}</style></head>
+</style><style>.brief8[hidden]{display:none!important}.brief8{margin:12px 0;padding:18px 20px;border-radius:15px;background:linear-gradient(120deg,#173349,#172033);border-left:4px solid #e31d25}.brief8,.brief8 :is(strong,small,p){color:#fff!important;-webkit-text-fill-color:#fff!important}.brief8 p{white-space:pre-line;margin:10px 0 0;line-height:1.55}.brief8 small{opacity:.84}</style><style>.coach7 .hero7 button.btn{color:#152239!important;background:#fff!important;-webkit-text-fill-color:#152239!important}.bank6 .aChips{max-height:30vh;overflow:auto}#qFilter11{width:100%;margin:8px 0}</style></head>
 <body>
 <div id="app">
 
@@ -1958,7 +1958,7 @@ const SPECS = {
     {k:'area',label:'Area Manager',req:true,syn:['areamanager','asm']},
     {k:'divisionManager',label:'Division Manager',req:true,syn:['divisionmanager','dsm']},{...fEmp,label:'WN Number (optional)',req:false}]},
   targets:{title:'Monthly Target',fields:[
-    {...fEmp,req:false,label:'WN Number (optional)'},{...fName,req:true},{k:'unit',label:'Sales Unit',req:true,syn:['salesunit']},
+    {...fEmp,req:false,label:'WN Number (optional)'},{...fName,req:false},{k:'unit',label:'Sales Unit',req:false,syn:['salesunit']},
     {k:'sales',label:'Monthly Sales Target',req:true,syn:['monthlysalestarget','salestarget']},
     {k:'collection',label:'Collection',req:true,syn:['collection','collectiontarget']},
     {k:'cb',label:'CB',req:true,syn:['cb','cbtarget']},
@@ -1966,7 +1966,7 @@ const SPECS = {
     {k:'lines',label:'Lines',req:true,syn:['lines','linesperdaytarget']},
     {k:'billingTotal',label:'Total Billing Days',req:true,syn:['totalbillingdays','billingdays']}]},
   daily:{title:'Daily Sales Data',fields:[
-    {...fEmp,req:false,label:'WN Number (optional)'},{...fName,req:true},{k:'unit',label:'Sales Unit',req:true,syn:['salesunit']},
+    {...fEmp,req:false,label:'WN Number (optional)'},{...fName,req:false},{k:'unit',label:'Sales Unit',req:false,syn:['salesunit']},
     {k:'billingDay',label:'No. of Billing Day',req:true,syn:['noofbillingday','noofbillingdays','billingday','billingdays']},
     {k:'sales',label:'Turnover MTD',req:true,syn:['turnovermtd','turnover','salesmtd']},
     {k:'salesMtdTarget',label:'Sales Target MTD',req:true,syn:['salestargetmtd','mtdsalestarget']},
@@ -2513,7 +2513,7 @@ function viewRecords(){
  return `<section class="card upl" id="db-card"><div class="card-head"><h3>${esc(k.replace('|',' · '))} · ${data.length-1} ${matrix?'rules':'records'}</h3>
  ${locked?'<b>Closed month · Read only</b>':matrix?dbBtn('new','+ Add plan','',true)+(v?dbBtn('tier','+ Add band'):''):dbBtn('new',daily?'+ Add figures':'+ Add target','',true)}</div>
  <div class="row" style="align-items:end">${selector}${dbBtn('open','Open period')}${keys.length?`<label>Saved periods<select id="db-period" class="input"><option value="">Choose…</option>${dbOptions(keys,k)}</select></label>`:''}</div>
- <p class="muted">${matrix?'A plan applies to open months in the selected year. Leave the group blank for the standard plan. Percentages use points, so 0.25 means 0.25%.':daily?'Enter month-to-date totals. A date in the uploaded file name takes priority. Check the preview before importing.':'Each consultant has one target record per month. File imports match Name + Sales Unit using Sales Master. A complete row updates the selected month.'}</p>
+ <p class="muted">${matrix?'A plan applies to open months in the selected year. Leave the group blank for the standard plan. Percentages use points, so 0.25 means 0.25%.':daily?'Enter month-to-date totals. A date in the uploaded file name takes priority. Check the preview before importing.':'Each consultant has one target record per month. Files match WN first, then Name + Sales Unit when blank. A complete row updates the selected month.'}</p>
  <div class="row" style="margin:12px 0">${locked?'':`<label class="btn btn-sm" for="file-${t}">Upload Excel / CSV</label><input hidden type="file" data-type="${t}" data-on="file" id="file-${t}" accept=".xlsx,.xls,.csv,.tsv" ${daily?'multiple':''}>`}
  <button class="btn btn-sm" data-act="template" data-type="${t}">CSV template</button>${dbBtn('xlsx','Excel template')}${v?dbBtn('export','Export saved rows'):''}</div>
  <input type="search" aria-label="Search records" id="db-search" class="input" style="max-width:360px;margin-bottom:12px" placeholder="${matrix?'Find a module or value':'Find a WN or name'}">
@@ -2619,8 +2619,8 @@ function viewUploads() {
   return tableCard()+calendar3()+`<div class="grid g2">
     ${card('matrix', '1. Yearly Bonus Calculation', 'The bonus tables and rates for one year. Leave "Applies to" empty for the standard plan, or name a group (for example New joiners) to give the users in that plan group their own plan.', `<label class="lbl" for="up-year">Plan year</label><input class="input" id="up-year" type="number" min="2020" max="2100" value="${now.getFullYear()}" style="width:100px"><label class="lbl" for="up-group">Applies to</label><input class="input" id="up-group" placeholder="everyone" list="up-groups" style="width:170px"><datalist id="up-groups">${[...new Set([...planGroups(now.getFullYear()), ...S.users.map(u => u.plan).filter(Boolean)])].map(x => `<option value="${esc(x)}">`).join('')}</datalist>`)}
     ${card('master','2. Sales Master','Upload Name, Sales Unit, Area Manager, Division Manager and optional WN Number. Existing Name + Sales Unit matches receive only missing WNs. Blank WNs leave existing numbers unchanged. Missing consultant accounts are created automatically. Import the master before targets or daily figures.','')}
-    ${card('targets','3. Monthly Target','Select the month and upload your full-month targets. Name or Sales Name and Sales Unit identify a Sales Master record. Re-upload updates matching employees for that month.',`<label class="lbl" for="up-month">Target month</label><input class="input" id="up-month" type="month" value="${dkey(now).slice(0,7)}">`)}
-    ${card('daily','4. Daily Sales Data','Select the report date and upload the running month-to-date values. Same date & employee updates; different dates retain history. Billing days are taken from the files. Monthly targets determine earned bonus; MTD targets are shown for pace.',`<label class="lbl" for="up-date">Figures up to and including</label><input class="input" id="up-date" type="date" value="${dkey(yst)}">`)}
+    ${card('targets','3. Monthly Target','Select the month and upload your full-month targets. WN Number takes priority. If blank, use Name and Sales Unit. Re-upload updates matching employees for that month.',`<label class="lbl" for="up-month">Target month</label><input class="input" id="up-month" type="month" value="${dkey(now).slice(0,7)}">`)}
+    ${card('daily','4. Daily Sales Data','Enter WN Number or, if blank, Name and Sales Unit. Select the report date and upload the running month-to-date values. Same date & employee updates; different dates retain history. Billing days are taken from the files. Monthly targets determine earned bonus; MTD targets are shown for pace.',`<label class="lbl" for="up-date">Figures up to and including</label><input class="input" id="up-date" type="date" value="${dkey(yst)}">`)}
     </div>
     ${masterPanel()}
     <details class="card"><summary>Optional legacy customer and collection follow-up tools</summary><div class="grid g2">
@@ -3317,8 +3317,8 @@ function templateRows(type) {
   if(type==='matrix'&&S.matrices[planKey($('#up-year').value,$('#up-group').value.trim())])return matrixToRows(S.matrices[planKey($('#up-year').value,$('#up-group').value.trim())]);
   if (type === 'matrix') return matrixToRows(matrixFor((Number($('#up-year').value) || new Date().getFullYear()) + '-01', null, $('#up-group').value.trim()));
   if(type==='master')return [['Name','Sales Unit','Area Manager','Division Manager','WN Number']];
-  if(type==='targets'){const t=S.targets[$('#up-month').value]||{};return [['Name','Sales Unit','Monthly Sales Target','Collection','CB','MBC','Lines','Total Billing Days'],...masterRows().map(x=>{const r=t[x.id]||{};return [x.name,x.unit,r.sales??'',r.collection??'',r.cb??'',r.mbc??'',r.lines??'',r.billingTotal??'']})];}
-  if(type==='daily')return [['Name','Sales Unit','No. of Billing Day','Turnover MTD','Sales Target MTD','Collection Actual','Collection Target MTD','MBC','CB','Avg. Lines per Day'],...masterRows().map(x=>[x.name,x.unit,'','','','','','','',''])];
+  if(type==='targets'){const t=S.targets[$('#up-month').value]||{};return [['Name','Sales Unit','Monthly Sales Target','Collection','CB','MBC','Lines','Total Billing Days','WN Number'],...masterRows().map(x=>{const r=t[x.id]||{};return [x.name,x.unit,r.sales??'',r.collection??'',r.cb??'',r.mbc??'',r.lines??'',r.billingTotal??'',wn9(x.id)]})];}
+  if(type==='daily')return [['Name','Sales Unit','No. of Billing Day','Turnover MTD','Sales Target MTD','Collection Actual','Collection Target MTD','MBC','CB','Avg. Lines per Day','WN Number'],...masterRows().map(x=>[x.name,x.unit,'','','','','','','','',wn9(x.id)])];
   if(type==='recovery')return [['WN Number','Customer Number','Customer Name','Outstanding Amount','Days Overdue']];
   if (type === 'customers') return [['WN Number', 'Customer Number', 'Customer Name', 'Turnover this month', 'Turnover last month']];
 return [];
@@ -3354,6 +3354,9 @@ function detectFor(type, rows) {
 function setPath(obj, path, val) { const ks = path.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], obj)[last] = val; }
 function linkedAccount(key){return S.users.find(u=>u.empId===key||u.reservedMaster===key)}
 function buildMasterRecords(){
+ let matchedWN=0,matchedName=0;
+ const byWN11=new Map();
+ for(const u of S.users)if(u.empId&&u.employeeNo){const n=normId(u.employeeNo);byWN11.set(n,byWN11.has(n)?null:u.empId)}
  const provision=new Set(),wnByKey=new Map(),keyByWN=new Map(),updateOnly=new Set();
  const accounts=new Map(S.users.map(u=>[u.empId||u.reservedMaster,u]));
  const owners=new Map();
@@ -3370,8 +3373,17 @@ function buildMasterRecords(){
   if(r.every(v=>!String(v??'').trim()))continue;
   if(r.length===hdr.length&&r.every((v,j)=>norm(v)===norm(hdr[j])))continue;
   const o=Object.fromEntries(spec.fields.map(f=>[f.k,cleanMasterText(r[P.map[f.k]]??'')]));
-  if(!o.name||!o.unit){errors.push('Row '+line+': Name and Sales Unit are required.');continue;}
-  const key=masterKey(o.name,o.unit), old=masterByKey(o.name,o.unit);
+  let key,old;
+  if(P.type!=='master'&&o.empId){
+   const n=normId(o.empId),id=byWN11.get(n);
+   if(!/^WN[0-9]{8}$/.test(n)||!id||!masterById(id)){errors.push('Row '+line+': invalid, unknown or ambiguous WN Number. Verify the linked WN in Users.');continue}
+   old=masterById(id);key=masterKey(old.name,old.unit);matchedWN++;
+   if((o.name&&o.name.toLowerCase()!==old.name.toLowerCase())||(o.unit&&o.unit.toLowerCase()!==old.unit.toLowerCase()))warns.push('Row '+line+' · '+n+' selects '+old.name+' / '+old.unit+'. The file name or unit differs. Verify before importing.');
+  }else{
+   if(!o.name||!o.unit){errors.push('Row '+line+': Name and Sales Unit are required when WN is blank.');continue}
+   key=masterKey(o.name,o.unit);old=masterByKey(o.name,o.unit);
+   if(old&&P.type!=='master')matchedName++;
+  }
   if(r.length>hdr.length&&r.slice(hdr.length).some(v=>String(v??'').trim())){errors.push('Row '+line+': unexpected extra columns. Quote CSV values containing commas.');continue;}
   if(P.type==='master'){
    const account=old?accounts.get(old.id):null,num=normId(o.empId);
@@ -3400,8 +3412,8 @@ function buildMasterRecords(){
    seen.add(key);out.push({id:'SM-'+rid(12).toUpperCase(),name:o.name,unit:o.unit,area:o.area,divisionManager:o.divisionManager});continue;
   }
   if(!old){errors.push('Row '+line+': '+o.name+' / '+o.unit+' not found in Sales Master. Import the master first.');continue;}
-  if(o.empId&&link9(o.empId)!==old.id){errors.push('Row '+line+': WN number does not match the linked Name and Sales Unit.');continue;}
-  if(seen.has(key)){errors.push('Row '+line+': duplicate Name + Sales Unit.');continue;}
+
+  if(seen.has(key)){errors.push('Row '+line+': duplicate employee in this period.');continue;}
   seen.add(key);
   const rec={id:old.id,name:old.name,unit:old.unit};let valid=true;
   for(const f of spec.fields.filter(f=>!['empId','name','unit'].includes(f.k))){
@@ -3412,7 +3424,7 @@ function buildMasterRecords(){
   }
   if(P.type==='daily'){
    const t=S.targets[P.period.slice(0,7)]?.[old.id];
-   if(!t){errors.push('Row '+line+': monthly target missing for '+o.name+'.');valid=false;}
+   if(!t){errors.push('Row '+line+': monthly target missing for '+old.name+'.');valid=false;}
    else if(rec.billingDay>t.billingTotal){errors.push('Row '+line+': billing day exceeds total billing days.');valid=false;}
    rec.cod=0;
   }
@@ -3425,6 +3437,7 @@ function buildMasterRecords(){
  if(P.type==='master'){
   warns.push(out.length+' new employees · '+updateOnly.size+' existing employees to receive a missing WN · '+wnByKey.size+' total WNs to assign. Manager assignments are preserved.');
  }
+ if(P.type!=='master')warns.unshift(matchedWN+' matched by WN Number · '+matchedName+' by Name and Sales Unit.');
  if(P.type==='targets')warns.push('Existing employee records for this month will be updated. Other employees and other months are kept.');
  if(P.type==='daily'){
   warns.push('This file stores month-to-date totals. It updates this date only. Monthly targets determine bonus achievement; MTD targets are used for pace.');
@@ -4111,7 +4124,7 @@ async function handleBatch(files) {
     const it = { type: 'daily', file: f.name, period: parseFileDate(f.name), from: 'name', ti: 0 };
     try {
       it.tables = await readTables(f); Object.assign(it, detectFor('daily', it.tables[0].rows));
-      if (it.period) { pending = it; const b = buildRecords(); if(b.errors.length) it.err=b.errors[0]; it.rows = b.out.length; it.warns = b.warns.length;it.review=preview3(it,b); }
+      if (it.period) { pending = it; const b = buildRecords(); if(b.errors.length) it.err=b.errors[0]; it.rows = b.out.length; it.warns = b.warns.length;it.review=b.warns.map(w=>'<p>'+esc(w)+'</p>').join('')+preview3(it,b); }
       it.missing = SPECS.daily.fields.filter(x => x.req && it.map[x.k] < 0).map(x => x.label);
     } catch (e) { it.err = e && e.message ? e.message : 'could not be read'; }
     items.push(it);
@@ -5070,15 +5083,17 @@ async function open7(m,person=''){
  if(k==='chat'&&!ask.value.trim()){ask.focus();return}
  if(k==='chat'&&!confirm('Send your question and indicators for coaching? Keep confidential details out of the question.'))return;
  const inputs=[...box.querySelectorAll('select,textarea,button')].filter(x=>!x.disabled);
- inputs.forEach(x=>x.disabled=true);out.textContent='Preparing advice…';
+ inputs.forEach(x=>x.disabled=true);
+ const quick=quick11(m,wn);
+ out.textContent=quick+'Preparing advice…';
  try{
  const r=await run7({month:m,feature:k,wn,question:k==='chat'?ask.value.trim():'',ar});
  if(token!==access||!el.open)return;
- if(!r.advice){out.textContent='Review the latest dashboard figures for your next action.';return}
+ if(!r.advice){out.textContent=quick+'Review your latest dashboard figures.';return}
  out.textContent=r.asOf+'\n'+r.coverage+'\n'+r.legend.join('\n')+'\n';
  const text=document.createElement(k==='draft'?'textarea':'p');text.dir='auto';text.textContent=r.advice;
  if(k==='draft'){text.className='input';text.rows=7;const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='Copy reviewed draft';copy.onclick=async()=>{try{await navigator.clipboard.writeText(text.value);copy.textContent='Copied'}catch{text.select()}};out.append(text,copy)}else out.append(text);
- }catch(e){out.textContent="Review the latest dashboard figures for your next action."}finally{inputs.forEach(x=>x.disabled=false)}
+ }catch(e){out.textContent=quick+"Review your latest dashboard figures."}finally{inputs.forEach(x=>x.disabled=false)}
  }
  }catch(e){box.textContent="Review the latest dashboard figures for your next action."}
 }
@@ -6425,7 +6440,79 @@ const aiExamples={
  forecast:'Month end forecast|projected commission|projection|expected payout at current pace|how much by month end',
  draft:'Draft a coaching message|write a reminder|motivate the team|draft a customer follow up|collection reminder|write an email|payment reminder'
 };
-const aiMenu=admin=>admin?['cost','close','team','co','best','forecast','matrix','draft','compare','split','daily','gate','buyers','changes','target6','cod6','quality6','percent6','cash6','hit6']:['next','pay','sb','co','cu','li','score','forecast','draft','compare','split','daily','gate','buyers','changes','target6','cod6','quality6','percent6','locked6','combined6','sell6','collect6'];
+const questions11={
+ sales105:['How much sales to reach 105%?','sales gap to 105%|105% sales target'],
+ sales120:['How much sales to reach 120%?','sales gap to 120%|120% sales target'],
+ col105:['How much collection to reach 105%?','collection gap to 105%|105% collection target'],
+ col120:['How much collection to reach 120%?','collection gap to 120%|120% collection target'],
+ salesPace:['Are sales on pace today?','sales pace|sales vs billing pace'],
+ colPace:['Are collections on pace today?','collection pace|collections vs billing pace'],
+ buyersGap:['How many buying customers are still needed?','mbc gap|how many more buyers'],
+ cbGap:['What is the CB shortfall?','cb gap|customer balance gap'],
+ linesGap:['How far are lines per day from target?','lines gap|line productivity gap'],
+ doubleHit:['Are both monthly targets met?','both targets|sales and collection targets achieved'],
+ receipts:['How much came from COD and advances?','cod share|cod amount'],
+ billingLeft:['How many billing days remain?','days remaining|billing days left'],
+ salesRisk:['What sales shortfall is projected?','sales risk|forecast sales gap'],
+ cashRisk:['What collection shortfall is projected?','collection risk|forecast collection gap'],
+ behindCash:['Who needs collection follow-up?','collection follow up|who is behind collection pace'],
+ behindSales:['Who is behind sales pace?','sales follow up|behind sales pace'],
+ zeroCash:['Who has zero collections?','no collections|zero collections'],
+ zeroSales:['Who has zero turnover?','zero sales|no sales']
+};
+function insight11(k,admin){
+ const y=sess.ym,all=admin?scopeIds(y):[me().empId].filter(Boolean),valid=Number.isFinite;
+ const rows=all.map(id=>{const p=person(y,id),a=S.daily[y]?.[p.asOf]?.[id],t=S.targets[y]?.[id];if(!a||!t||!aiReady(p))return null;
+ return {id,name:nameOf(y,id),t,a,sales:a.sales,collection:a.std+(a.cod||0),days:t.billingTotal-a.billingDay,elapsed:a.billingDay,total:t.billingTotal}}).filter(Boolean);
+ const key=/^(col|cash)|Cash$/.test(k)?'collection':'sales',total=(rs,f)=>rs.reduce((n,r)=>n+f(r),0),gap=(r,mult=1)=>Math.max(0,r.t[key]*mult-r[key]);
+ const timed=r=>r.total>0&&r.elapsed>0&&r.days>=0;
+ let list=rows.filter(r=>r.t[key]>0&&valid(r[key]));
+ let result='';
+ if(/105|120/.test(k)){
+ const rate=k.endsWith('105')?1.05:1.2;
+ result=cash3(total(list,r=>gap(r,rate)))+' remaining to reach '+Math.round(rate*100)+'% of individual '+key+' targets.';
+ }else if(/Pace|Risk|^behind/.test(k)){
+ list=list.filter(timed);
+ const pace=r=>r.t[key]*r.elapsed/r.total;
+ if(k.endsWith('Pace')){
+ const delta=total(list,r=>r[key]-pace(r));
+ result=cash3(Math.abs(delta))+(delta<0?' behind':' ahead of')+' prorated '+key+' target through the reported billing day.';
+ }else if(k.endsWith('Risk')){
+ result=cash3(total(list,r=>Math.max(0,r.t[key]-r[key]*r.total/r.elapsed)))+' projected shortfall if current daily averages continue. Surpluses do not offset other gaps.';
+ }else result=list.filter(r=>r[key]<pace(r)).sort((a,b)=>pace(b)-b[key]-pace(a)+a[key]).map(r=>r.name+' · '+r.a.unit+' · '+cash3(pace(r)-r[key])+' behind').join('\n')||'No reported gaps against billing pace.';
+ }else if(k.startsWith('zero')){
+ list=rows.filter(r=>valid(r[key]));result=list.filter(r=>r[key]===0).map(r=>r.name+' · '+r.a.unit).join('\n')||'No zero totals in complete reports.';
+ }else if(k==='doubleHit'){
+ list=list.filter(r=>r.t.collection>0&&valid(r.collection));const n=list.filter(r=>r.sales>=r.t.sales&&r.collection>=r.t.collection).length;
+ result=admin?n+' of '+list.length+' reached both sales and collection targets.':n?'Both targets reached.':'At least one target is still open.';
+ }else if(k==='receipts'){
+ list=rows;const cod=total(list,r=>r.a.cod||0),sum=total(list,r=>r.collection);
+ result=cash3(cod)+' in COD and advances out of '+cash3(sum)+' collected.'+(sum>0?' Share · '+(100*cod/sum).toFixed(1)+'%':'');
+ }else if(k==='billingLeft'){
+ list=rows.filter(r=>r.total>0&&r.elapsed>=0&&r.days>=0);
+ const days=list.map(r=>r.days);result=(Math.min(...days)===Math.max(...days)?days[0]:Math.min(...days)+'–'+Math.max(...days))+' billing days remaining as of the latest report.';
+ }else{
+ const f=k==='buyersGap'?'mbc':k==='cbGap'?'cb':'lines';
+ list=rows.filter(r=>valid(r.t[f])&&valid(r.a[f]));
+ const n=total(list,r=>Math.max(0,r.t[f]-r.a[f]));
+ result=f==='lines'?Number((n/list.length).toFixed(2))+' more lines per day on average per consultant to close the current average gap.':n+(f==='mbc'?' additional monthly buying customers':' additional CB units')+' required across individual targets.';
+ }
+ return aiResult(questions11[k][0],list.length?result+(admin?'\nBased on '+list.length+' of '+all.length+' reports with usable data.':''):'No complete report with the required figures for this month.',admin?'team':'performance')
+}
+function quick11(m,wn){
+ const md=S.managerData,tar=md?Object.fromEntries(md.targets.filter(t=>t.month.startsWith(m)).map(t=>[t.wn,{sales:t.sales_target,collection:t.collection_target}])):S.targets[m]||{};
+ const dates=md?md.daily.filter(r=>r.report_date.startsWith(m)).map(r=>r.report_date):Object.keys(S.daily[m]||{});
+ const d=dates.sort().at(-1);if(!d)return '';
+ const arr=md?md.daily.filter(r=>r.report_date===d).map(r=>[r.wn,{sales:r.turnover,std:r.collected_amount,cod:r.cod_advance}]):Object.entries(S.daily[m][d]||{});
+ let s=0,c=0,st=0,ct=0,n=0;
+ for(const [id,a] of arr){
+ if((wn&&id!==wn)||!(tar[id]?.sales>0&&tar[id].collection>0)||!Number.isFinite(a.sales)||!Number.isFinite(a.std))continue;
+ s+=a.sales;c+=a.std+(a.cod||0);st+=tar[id].sales;ct+=tar[id].collection;n++
+ }
+ return n?'Dashboard · '+d+' · '+n+' matched\nSales '+(100*s/st).toFixed(1)+'% · Collection '+(100*c/ct).toFixed(1)+'% of monthly target\n\n':''
+}
+
+const aiMenu=admin=>[...(admin?['cost','close','team','co','best','forecast','matrix','draft','compare','split','daily','gate','buyers','changes','target6','cod6','quality6','percent6','cash6','hit6']:['next','pay','sb','co','cu','li','score','forecast','draft','compare','split','daily','gate','buyers','changes','target6','cod6','quality6','percent6','locked6','combined6','sell6','collect6']),...Object.keys(questions11).filter(k=>admin||!/^behind|^zero/.test(k))];
 const aiLabels={cost:'Commission cost',close:'Check month close',team:'Who needs coaching?',best:'Sales leaders',matrix:'Yearly plan help',pay:'Explain my pay',next:'Next opportunity',sb:'Sales gap',co:'Collection',cu:'Customers',li:'Lines per day',score:'My score',forecast:'Month-end forecast',draft:'Draft a message'};
 function aiVector(q){
  const v=new Map();
@@ -6435,7 +6522,7 @@ function aiVector(q){
  }
  const norm=Math.hypot(...v.values())||1;for(const [k,n] of v)v.set(k,n/norm);return v;
 }
-const extra6={
+const extra6={...questions11,
  compare:['Compare last month','How does commission compare with last month?|previous month change|monthly trend'],
  split:['Bonus mix','Which category pays the most?|commission by category|bonus mix|share by bonus type'],
  daily:['Daily targets','What daily pace is needed?|daily targets|per day to target|daily run rate'],
@@ -6455,6 +6542,7 @@ const extra6={
 };
 for(const [id,[name,samples]] of Object.entries(extra6)){aiLabels[id]=name;aiExamples[id]=samples}
 function moreAnswer6(t,admin){
+ if(Object.hasOwn(questions11,t))return insight11(t,admin);
  const y=sess.ym,ids=admin?scopeIds(y):[me().empId].filter(Boolean),rows=ids.map(id=>person(y,id)),ok=rows.filter(aiReady),one=rows[0],end=isClosed(y),view=admin?'team':'performance',earn=admin?'costs':'earn',res=aiResult;
  const sum=f=>cents3(sum3(ok,f)),basis=admin?'\nBased on '+ok.length+' of '+rows.length+' complete reports.':'';
  if(t==='quality6')return res(ok.length+' of '+rows.length+' reports complete',(admin?latestSnap(y)?.date:one?.asOf)?'Latest figures · '+(admin?latestSnap(y).date:one.asOf)+(ok.length<rows.length?'\nMissing, incomplete or carried-forward reports need review.':''):'No report available.',admin?'uploads':'earn');
@@ -6620,9 +6708,10 @@ function aiChat(){
  openModal(`<div id="ai5"><div class="aHead"><div><b>✦ Commission assistant</b><small>${admin?'Admin · All teams':'My figures'} · ${esc(ymLabel(y))} · ${end?S.closed[y].legacy?'Unverified':'Closed':'Provisional'}</small></div><button data-act="modal-close" aria-label="Close assistant">✕</button></div>
 <div id="connBar">Local assistant</div>
  <div id="aLog"  role="log" aria-live="polite"><div class="aReply"><strong>How can I help?</strong>${initial}</div></div>
- <details class="bank6"><summary>${menu.length} local questions</summary><div class="aChips">${chips}</div></details><div class="aInput"><input id="aQ" type="text" maxlength="1500" autocomplete="off" placeholder="Ask about ${admin?'your team':'your commission'}…" aria-label="Commission question"><button id="aGo">${connected?'Local':'Ask'}</button>${connected?'<button id="aExternal">Ask model</button>':''}</div>
- <small>${connected?'Ask model previews one question before sending. Enter runs locally.':'Questions run locally. Only the collection coaching buttons use external AI.'}</small></div>`);
+ <details class="bank6"><summary>${menu.length} local questions</summary><input type="search" id="qFilter11" class="input" placeholder="Find a question" aria-label="Find a question"><div class="aChips">${chips}</div></details><div class="aInput"><input id="aQ" type="text" maxlength="1500" autocomplete="off" placeholder="Ask about ${admin?'your team':'your commission'}…" aria-label="Commission question"><button id="aGo">${connected?'Local':'Ask'}</button>${connected?'<button id="aExternal">Ask model</button>':''}</div>
+ <small>${connected?'Ask model previews one question before sending. Enter runs locally.':'Ask AI answers locally. Performance Coach uses external AI.'}</small></div>`);
  const root=$('#ai5'),log=$('#aLog'),input=$('#aQ');
+ $('#qFilter11').oninput=e=>{const q=e.target.value.toLowerCase().trim();root.querySelectorAll('[data-topic]').forEach(b=>b.style.display=(b.textContent+' '+aiExamples[b.dataset.topic]).toLowerCase().includes(q)?'':'none')};
  const live=()=>root.isConnected&&me()===u&&sess.ym===y;
  function post(text,cls){
  const node=document.createElement('div');node.className=cls;node.textContent=text;log.append(node);return node;
@@ -6687,6 +6776,8 @@ function aiChat(){
  if(!live())return;
  const q=t?aiLabels[t]:input.value.trim();if(!q)return;input.value='';
  post(q,'aUser');log.scrollTop=log.scrollHeight;
+ if(!t)t=aiMenu(admin).find(k=>questions11[k]&&[aiLabels[k],...aiExamples[k].split('|')].some(x=>x.toLowerCase()===q.toLowerCase()));
+ if(t&&questions11[t])return reply(insight11(t,admin));
  if(!admin&&/\b(team|coworker|others?|other consultants?|everyone|payroll|leaderboard|colleague|admin|sc\d+)\b/i.test(q))return reply(aiResult('Personal reports only','I can explain your own commission and targets.'));
  if(!t&&/\b(delete|remove|approve|submit|finalize now|change my|send now)\b/i.test(q))return reply(aiResult('Read only','I can explain figures and prepare drafts. I cannot change records, close periods or send messages.'));
  if(!t&&!admin&&/\d/.test(q)&&/extra|more|what if|if i|another|additional/i.test(q))t='scenario';

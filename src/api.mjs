@@ -566,7 +566,7 @@ async function provider7(nv,b,env,prompt,probe){
  const {key,model}=model7(nv,b,env),name=nv?'NVIDIA NIM':'OpenRouter';
  if(!model||!key||/\s|:.*\/\//.test(model))err(name+' needs a key and the exact chat model ID.',503);
  try{
- const res=await fetch(nv?'https://integrate.api.nvidia.com/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions',{method:'POST',redirect:'error',signal:AbortSignal.timeout(25000),headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,...(nv&&model==='qwen/qwen4-35b-a3b'?{chat_template_kwargs:{enable_thinking:false}}:{}),max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+ const res=await fetch(nv?'https://integrate.api.nvidia.com/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions',{method:'POST',redirect:'error',signal:AbortSignal.timeout(nv?12000:10000),headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model,...(nv&&model==='qwen/qwen4-35b-a3b'?{chat_template_kwargs:{enable_thinking:false}}:{}),max_tokens:probe?320:520,messages:[{role:'user',content:prompt}]})});
  if(!res.ok)err(name+' HTTP '+res.status+'. '+(res.status===404?'Model or route unavailable. Check the model ID in Cloudflare.':res.status===429?'Provider rate limit reached.':'Check provider access, model and credits.'),502);
  const advice=(await res.json()).choices?.[0]?.message?.content;
  if(typeof advice!=='string'||!advice.trim())err(name+' returned no text. Try another chat model.',502);
@@ -576,7 +576,13 @@ async function provider7(nv,b,env,prompt,probe){
 async function facts7(tx,u,p,feature){
  const scope=u.role==='sales'?' AND s.id=?':isMgr(u)?' AND s.division_manager=?'+(u.role==='area_manager'?' AND s.area_manager=?':''):'';
  const args=u.role==='sales'?[u.wn]:isMgr(u)?[u.division,...(u.role==='area_manager'?[u.area]:[])]:[];
- const data=await rows(tx,`WITH scoped AS (SELECT s.id,s.name,s.sales_unit,s.area_manager,s.division_manager,d.report_date,d.billing_day,d.turnover,d.collected_amount,d.cod_advance,d.mbc,d.cb,d.avg_lines,t.total_billing_days,t.sales_target,t.collection_target,t.mbc_target,t.cb_target,t.lines_target FROM sales_master s JOIN daily_figures d ON d.wn=s.id LEFT JOIN monthly_targets t ON t.wn=s.id AND t.month=? WHERE d.report_date BETWEEN ? AND ? AND d.report_date<=? ${scope} ) SELECT *, (SELECT count(DISTINCT id) FROM scoped) AS reporting FROM scoped WHERE report_date=(SELECT max(report_date) FROM scoped) ORDER BY id`,[p.month+'-01',p.month+'-01',p.month+'-31',dubaiToday(),...args]);
+ const data=await rows(tx,`WITH reports AS (
+ SELECT d.wn,max(d.report_date) AS last_day FROM daily_figures d JOIN sales_master s ON s.id=d.wn
+ WHERE d.report_date BETWEEN ? AND ? AND d.report_date<=? ${scope} GROUP BY d.wn
+ ), stats AS (SELECT max(last_day) AS latest,count(*) AS reporting FROM reports)
+ SELECT s.id,s.name,s.sales_unit,s.area_manager,s.division_manager,d.report_date,d.billing_day,d.turnover,d.collected_amount,d.cod_advance,d.mbc,d.cb,d.avg_lines,t.total_billing_days,t.sales_target,t.collection_target,t.mbc_target,t.cb_target,t.lines_target,stats.reporting
+ FROM stats JOIN reports r ON r.last_day=stats.latest JOIN daily_figures d ON d.wn=r.wn AND d.report_date=r.last_day
+ JOIN sales_master s ON s.id=r.wn LEFT JOIN monthly_targets t ON t.wn=r.wn AND t.month=? ORDER BY s.id`,[p.month+'-01',p.month+'-31',dubaiToday(),...args,p.month+'-01']);
  if(!data.length)err('No daily reports in your scope for this month. Check the reporting month and upload date.',422);
  if(p.wn&&!data.some(x=>x.id===p.wn))err('No report on the latest date for this selection in your assigned scope.',403);
  if(feature==='draft'&&!p.wn)err('Choose one consultant for the draft.');
@@ -646,11 +652,12 @@ async function coach(db,tx,u,p,a,env){
  const day=dubaiToday(),now=Date.now();
  try{
  r=await facts7(tx,u,auto?{month:p.month}:p,feature);
- if(auto){
- cacheKey=await digest(JSON.stringify([u.id,u.role,u.wn,u.area,u.division,p.month,feature,!!p.ar,r.asOf,r.facts,day]));
+ const reusable=auto||!['chat','draft'].includes(feature);
+ if(reusable){
+ cacheKey=await digest(JSON.stringify(['brief11',auto,u.id,u.role,u.wn,u.area,u.division,auto?'':p.wn||'',p.month,feature,!!p.ar,r.asOf,r.facts,r.legend,day]));
  await q(tx,'CREATE TABLE IF NOT EXISTS ai_brief (key TEXT PRIMARY KEY,expires INTEGER,advice TEXT)');
  const hit=await first(tx,'SELECT advice FROM ai_brief WHERE key=? AND expires>?',[cacheKey,now]);
- if(hit){await tx.commit();return hit.advice?{advice:hit.advice,asOf:r.asOf,coverage:r.coverage,legend:[]}:{}}
+ if(hit){await tx.commit();return hit.advice?{advice:hit.advice,asOf:r.asOf,coverage:r.coverage,legend:r.legend,cached:true}:{}}
  await q(tx,'DELETE FROM ai_brief WHERE expires<=?',[now]);
  }
  await q(tx,'CREATE TABLE IF NOT EXISTS coach_limit(person TEXT PRIMARY KEY,day TEXT,n INTEGER)');
@@ -665,14 +672,14 @@ async function coach(db,tx,u,p,a,env){
  await notify8(db,'Reports',e.status===422?e.message:'Report or usage database unavailable');
  return {}
  }
- const prompt='You are a sales performance coach. '+topics7[feature]+' Respond in '+(p.ar?'Arabic':'English')+'. Use at most '+(auto?65:150)+' words. No invented amounts, names, threats, employment judgments or commission advice. Only use supplied indicators. Null means missing. Pace compares actual to prorated targets except average lines. Forecast is linear. Keep numbered aliases. '+JSON.stringify(r.facts)+(feature==='chat'?' Question: '+clean(p.question):'');
+ const prompt='You are a sales performance coach. '+topics7[feature]+' Respond in '+(p.ar?'Arabic':'English')+'. Use at most '+(auto?60:110)+' words. No invented amounts, names, threats, employment judgments or commission advice. Only use supplied indicators. Null means missing. Pace compares actual to prorated targets except average lines. Forecast is linear. Keep numbered aliases. '+JSON.stringify(r.facts)+(feature==='chat'?' Question: '+clean(p.question):'');
  let advice;
  for(const nv of [false,true]){
- try{advice=await provider7(nv,b,env,prompt,false);break}
+ try{advice=await provider7(nv,b,env,prompt,auto);break}
  catch(e){await notify8(db,nv?'NVIDIA NIM':'OpenRouter',(e.status===502||e.status===503?e.message:'Provider unavailable')+(nv?' · No advice returned.':' · NVIDIA fallback requested.'))}
  }
  if(!advice)return {};
- if(auto)try{await q(db,'UPDATE ai_brief SET advice=?,expires=? WHERE key=?',[advice,now+86400000,cacheKey])}catch{await notify8(db,'Reports','Advice cache unavailable')}
+ if(cacheKey)try{await q(db,'INSERT OR REPLACE INTO ai_brief(key,advice,expires) VALUES(?,?,?)',[cacheKey,advice,now+(auto?86400000:900000)])}catch{await notify8(db,'Reports','Advice cache unavailable')}
  return {advice,asOf:r.asOf,legend:r.legend,coverage:r.coverage}
 }
 async function snapshot(tx,u,rev){
