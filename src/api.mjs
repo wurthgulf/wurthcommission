@@ -8,7 +8,7 @@ const month=s=>typeof s==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(s);
 const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 const dubaiToday=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(v=>[v.type,v.value]));return p.year+'-'+p.month+'-'+p.day};
 const employeeId=x=>typeof x==='string'&&/^SM-[0-9A-F]{24}$/.test(x);
-const username=x=>typeof x==='string'&&/^[a-z0-9][a-z0-9._+-]{0,127}$/.test(x)&&!['constructor','prototype','__proto__'].includes(x);
+const username=x=>typeof x==='string'&&!employeeId(x.toUpperCase())&&/^[a-z0-9][a-z0-9._+-]{0,127}$/.test(x)&&!['constructor','prototype','__proto__'].includes(x);
 const q=(db,sql,args=[])=>db.execute({sql,args});
 const rows=async(db,sql,args=[])=>Array.from((await q(db,sql,args)).rows,r=>({...r}));
 const first=async(...args)=>(await rows(...args))[0];
@@ -132,7 +132,7 @@ async function revoke(tx,id,reason,token=null){
 const DENIED={error:'Login failed. Check your username or employee ID and password. After five failures wait 15 minutes.'};
 async function login(db,op,p,ip,env){
  const ident=clean(p.login).toLowerCase(),pw=p.password,now=Date.now();
- if(!ident||ident.length>128||typeof pw!=='string'||pw.length>72)return DENIED;
+ if(employeeId(ident.toUpperCase())||!ident||ident.length>128||typeof pw!=='string'||pw.length>72)return DENIED;
  // Per-IP+identifier throttling also covers unknown users. Never store raw IP.
  const key=await digest(ip+'|'+ident);
  const tx=await db.transaction('write');
@@ -140,7 +140,7 @@ async function login(db,op,p,ip,env){
   const ipState=await first(tx,'SELECT * FROM login_throttle WHERE key=?',[key]);
   if(ipState?.until_at>now){await tx.commit();return DENIED;}
   await ensureLogins(tx);
-  const us=await rows(tx,'SELECT u.*,e.employee_no FROM users u LEFT JOIN employee_logins e ON e.user_id=u.id WHERE u.username=? COLLATE NOCASE OR e.employee_no=? COLLATE NOCASE OR (e.user_id IS NULL AND u.wn=? COLLATE NOCASE)',[ident,ident,ident]);
+  const us=await rows(tx,'SELECT u.*,e.employee_no FROM users u LEFT JOIN employee_logins e ON e.user_id=u.id WHERE u.username=? COLLATE NOCASE OR e.employee_no=? COLLATE NOCASE',[ident,ident]);
   const manager=await first(tx,'SELECT * FROM manager_access WHERE username=?',[ident]);if(manager)us.push(manager);
   const u=us.length===1?us[0]:null;
   if(!u||!u.active||u.blocked_until>now||(u.left_on&&u.left_on<=dubaiToday())||!await verify6(pw,stored(u))||!await factor(tx,u,p.otp,env)){
@@ -158,7 +158,7 @@ async function login(db,op,p,ip,env){
   }
   await q(tx,'UPDATE users SET failures=0,blocked_until=0 WHERE id=?',[u.id]);
   const mustChange=firstLogin(u),remembered=!mustChange&&op==='remember_login',expires=now+(mustChange?600000:remembered?30*86400000:3600000),token=randomHex(32);
-  const h=await q(tx,'INSERT INTO login_history(person,name,username,wn,started,expires,device,remembered) VALUES(?,?,?,?,?,?,?,?)',[u.id,u.name,u.username,u.employee_no||u.wn,now,expires,clean(p.device).slice(0,150)||'Unknown device',Number(remembered)]);
+  const h=await q(tx,'INSERT INTO login_history(person,name,username,wn,started,expires,device,remembered) VALUES(?,?,?,?,?,?,?,?)',[u.id,u.name,u.username,u.employee_no||null,now,expires,clean(p.device).slice(0,150)||'Unknown device',Number(remembered)]);
   await q(tx,'INSERT INTO sessions(digest,person,expires,seen_at,history_id) VALUES(?,?,?,?,?)',[await digest(token),u.id,expires,now,Number(h.lastInsertRowid)]);
   if(u.role==='admin'&&env.ADMIN_TOTP_KEYS){
    await q(tx,'CREATE TABLE IF NOT EXISTS mfa_sessions(token TEXT PRIMARY KEY,stamp TEXT)');
@@ -213,6 +213,10 @@ async function load(tx,u,a){
  await ensureLogins(tx);
  const office=shared.office||{};
  if(admin){
+ await q(tx,`CREATE VIEW IF NOT EXISTS employee_directory AS
+ SELECT e.employee_no AS employee_id, u.name, s.sales_unit, u.username,u.role,u.active
+ FROM users u LEFT JOIN employee_logins e ON e.user_id=u.id
+ LEFT JOIN sales_master s ON s.id=u.wn`);
  await queue6(tx);
  await q(tx,"UPDATE users SET active=0 WHERE left_on<>'' AND left_on<=? AND active=1",[dubaiToday()]);
  state.ops6={activity:await rows(tx,'SELECT u.id,max(h.started) AS last,r.requested FROM users u LEFT JOIN login_history h ON u.id=h.person LEFT JOIN reset_queue r ON r.person=u.id GROUP BY u.id'),copies:await first(tx,"SELECT name FROM sqlite_master WHERE name='report_snapshots'")?await rows(tx,'SELECT * FROM report_snapshots ORDER BY created DESC'):[]};
@@ -413,7 +417,7 @@ async function account(tx,u,a,expected,p){
 async function activity(tx,u){
  await ensureLogins(tx);
  requireAdmin(u);const now=Date.now();
- const r=await rows(tx,`SELECT u.id,u.name,u.username,coalesce((SELECT employee_no FROM employee_logins WHERE user_id=u.id),u.wn) AS wn,u.active,
+ const r=await rows(tx,`SELECT u.id,u.name,u.username,(SELECT employee_no FROM employee_logins WHERE user_id=u.id) AS wn,u.active,
  (SELECT MAX(started) FROM login_history h WHERE h.person=u.id) AS lastLogin,
  (SELECT COUNT(*) FROM sessions s WHERE s.person=u.id AND s.expires>?) AS sessions,
  (SELECT COUNT(*) FROM sessions s JOIN login_history h ON s.history_id=h.id WHERE s.person=u.id AND s.expires>? AND h.remembered=1) AS remembered,
@@ -428,7 +432,7 @@ async function history(tx,u,p){
  if(p.to){if(!date(p.to))err('Invalid to date');conditions.push('started<?');args.push(Date.parse(p.to+'T00:00:00+04:00')+86400000);}
  if(p.state==='open'||p.state==='ended'){conditions.push(p.state==='open'?'MIN(COALESCE(ended,expires),expires)>?':'MIN(COALESCE(ended,expires),expires)<=?');args.push(asof);}
  const r=await rows(tx,'SELECT * FROM login_history WHERE '+conditions.join(' AND ')+' ORDER BY id DESC LIMIT 201',args);
- return {asof:iso(asof),rows:r.map(h=>{const ended=h.ended!=null&&h.ended<=asof,expired=h.expires<=asof,end=ended?Math.min(h.ended,h.expires):expired?h.expires:null;return {id:String(h.id),name:h.name,username:h.username,wn:h.wn,start:iso(h.started),end:iso(end),device:h.device,remembered:!!h.remembered,status:ended?h.reason:expired?'Expired':'Signed in',seconds:Math.max(0,Math.floor(((end??asof)-h.started)/1000))}})};
+ return {asof:iso(asof),rows:r.map(h=>{const ended=h.ended!=null&&h.ended<=asof,expired=h.expires<=asof,end=ended?Math.min(h.ended,h.expires):expired?h.expires:null;return {id:String(h.id),name:h.name,username:h.username,wn:/^WN[0-9]{8}$/.test(h.wn)?h.wn:null,start:iso(h.started),end:iso(end),device:h.device,remembered:!!h.remembered,status:ended?h.reason:expired?'Expired':'Signed in',seconds:Math.max(0,Math.floor(((end??asof)-h.started)/1000))}})};
 }
 export async function handle(db,body,ip='unknown',starter='',env={}){
  if(!obj(body)||typeof body.op!=='string')err('Invalid request');
