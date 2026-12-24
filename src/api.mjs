@@ -42,7 +42,10 @@ async function managerEdit(tx,u,p,a,expected,starter){
  await q(tx,'UPDATE shared SET rev=rev+1 WHERE singleton=1');
  return {ok:true};
 }
-async function managerData(tx,u){
+const notesOn=app=>app.settings?.consultantLayout?.recommend===true&&app.settings.consultantLayout.recOptions?.inbox===true;
+const ensureNotes=tx=>q(tx,`CREATE TABLE IF NOT EXISTS manager_notes(
+ author TEXT NOT NULL, wn TEXT NOT NULL, period TEXT NOT NULL, sender TEXT NOT NULL,body TEXT NOT NULL,sent INTEGER NOT NULL, PRIMARY KEY(author,wn,period))`);
+async function managerData(tx,u,allowNotes){
  const scoped=" WHERE division_manager=?"+(u.role==='area_manager'?' AND area_manager=?':'');
  const args=u.role==='area_manager'?[u.division,u.area]:[u.division];
  const staff=await rows(tx,'SELECT id,name,sales_unit AS unit,area_manager AS area FROM sales_master'+scoped+' ORDER BY name',args);
@@ -51,11 +54,22 @@ async function managerData(tx,u){
  const daily=await rows(tx,`SELECT report_date,wn,billing_day,turnover,sales_target_mtd,collected_amount,collection_target_mtd,mbc,cb,avg_lines,cod_advance FROM
  (SELECT *,row_number() OVER(PARTITION BY wn,substr(report_date,1,7) ORDER BY report_date DESC) AS rn FROM daily_figures ${filter}) WHERE rn=1`,args);
  const {id,name,role,area,division}=u;
- return {manager:true,uid:id,state:{users:[{id,name,role,area,division,active:true}],settings:{},managerData:{staff,targets,daily}}};
+ return {manager:true,uid:id,state:{users:[{id,name,role,area,division,active:true}],settings:{},managerData:{staff,targets,daily,allowNotes}}};
 }
 async function managerRequest(tx,u,op,p,starter){
  if(firstLogin(u)&&!['logout','change_password'].includes(op))err('Change your temporary password before opening the dashboard.',403);
- if(op==='load')return managerData(tx,u);
+ if(op==='load'||op==='manager_note'){
+  const allowed=notesOn(parse((await first(tx,'SELECT app FROM shared WHERE singleton=1')).app));
+  if(op==='load')return managerData(tx,u,allowed);
+  if(!allowed)err('Manager messages are disabled.',403);
+  const body=typeof p.body==='string'?p.body.trim():'';
+  if(!month(p.period)||!body||body.length>500||typeof p.wn!=='string')err('Check month, recipient and message length.');
+  const r=await first(tx,'SELECT area_manager,division_manager FROM sales_master WHERE id=?',[p.wn]);
+  if(!r||r.division_manager!==u.division||(u.role==='area_manager'&&r.area_manager!==u.area))err('Outside your reporting group.',403);
+  await ensureNotes(tx);
+  await q(tx,`INSERT INTO manager_notes(author,wn,period,sender,body,sent) VALUES(?,?,?,?,?,?) ON CONFLICT(author,wn,period) DO UPDATE SET sender=excluded.sender,body=excluded.body,sent=excluded.sent`,[u.id,p.wn,p.period,u.name,body,Date.now()]);
+  return {ok:true};
+ }
  if(op==='manager_history'){
   if(!month(p.month))err('Invalid reporting month.');
   const [y,m]=p.month.split('-').map(Number);
@@ -190,6 +204,10 @@ async function load(tx,u,a){
  const suffix=admin?'':' WHERE wn=?',args=admin?[]:[u.wn];
  // Never include hashes, tokens, other consultants' records or master information for a sales login.
  await ensureLogins(tx);
+ if(!admin&&notesOn(shared)){
+  await ensureNotes(tx);
+  state.managerNotes=await rows(tx,'SELECT wn,period,sender,body,sent FROM manager_notes WHERE wn=? ORDER BY sent DESC',[u.wn]);
+ }
  if(admin)state.managers=await rows(tx,"SELECT id,username,name,role,area,division,active,last_login,substr(verifier,1,8)='initial:' AS pending FROM manager_access ORDER BY name");
  state.users=(await rows(tx,'SELECT id,(verifier=\'pending\') AS pending,(substr(verifier,1,8)=\'initial:\') AS initial_login,(SELECT master FROM admin_report_links WHERE person=users.id) AS parked,(SELECT employee_no FROM employee_logins WHERE user_id=users.id) AS employee_no,username,name,role,wn,active,team,division,plan_group,joined,left_on FROM users'+(admin?'':' WHERE id=?')+' ORDER BY username',admin?[]:[u.id])).map(publicUser);
  const master=await rows(tx,'SELECT id,name,sales_unit,area_manager,division_manager FROM sales_master'+(admin?'':' WHERE id=?'),args);
