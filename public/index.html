@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-ADWG3g2AvY1pWte/CvU/mtdLCrPVuYK8qGovI/jIz88='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-jqaWly6t57oYrsS+oKiRR3RlbiDh7IQru8T10wDcJ/A='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -1512,8 +1512,8 @@ async function api(action,extra={}){
  if(action==='save'){
   args.expected=extra.version;
   if(me().role==='admin'){
-   const {matrices,targets,daily,users,...app}=extra.state;
-   args.payload={app};snapshot={};
+   const {matrices,targets,daily,users,provision,...app}=extra.state;
+   args.payload={app,provision};snapshot={};
    for(const [type,data] of Object.entries({matrix:matrices,targets,daily})){
     snapshot[type]=JSON.stringify(data);
     if(baseline[type]!==snapshot[type]){
@@ -1557,7 +1557,14 @@ async function flushPilot(){
  while(dirty){
  dirty=false;
  const state=me().role==='admin'?{...S,users:undefined}:Object.fromEntries(['notes','todo','called','commit','seen','goals','goalNames','queries','recovery'].map(k=>[k,S[k]]));
- revision=(await api('save',{state,version:revision})).version;
+ delete S.provision;
+ const response=await api('save',{state,version:revision});revision=response.version;
+ if(state.provision){
+  if(!Number.isInteger(response.created))throw Error('Deploy the updated Worker, then upload Sales Master again.');
+  const loaded=await requestSB('/rest/v1/rpc/commission_api',{op:'load',session_key:access});if(loaded.uid!==sess.uid)throw Error('Sign in again.');S.users=loaded.state.users;
+  if(sess.view==='users')render();
+  toast(response.created+' new consultant accounts. Set passwords under Users.');
+ }
  }
  progress('Saved to Turso');setTimeout(()=>{if(!dirty&&!writing)progress('')},2500)
  }catch(e){stopPilot('Save unconfirmed. '+e.message)}finally{writing=false}
@@ -2494,7 +2501,7 @@ function viewUploads() {
     <p class="small">${last(t)}</p></section>`;
   return tableCard()+calendar3()+`<div class="grid g2">
     ${card('matrix', '1. Yearly Bonus Calculation', 'The bonus tables and rates for one year. Leave "Applies to" empty for the standard plan, or name a group (for example New joiners) to give the users in that plan group their own plan.', `<label class="lbl" for="up-year">Plan year</label><input class="input" id="up-year" type="number" min="2020" max="2100" value="${now.getFullYear()}" style="width:100px"><label class="lbl" for="up-group">Applies to</label><input class="input" id="up-group" placeholder="everyone" list="up-groups" style="width:170px"><datalist id="up-groups">${[...new Set([...planGroups(now.getFullYear()), ...S.users.map(u => u.plan).filter(Boolean)])].map(x => `<option value="${esc(x)}">`).join('')}</datalist>`)}
-    ${card('master','2. Sales Master','Upload Name, Sales Unit, Area Manager and Division Manager. Existing Name + Sales Unit records are skipped without updating them. Import the master before targets or daily figures.','')}
+    ${card('master','2. Sales Master','Upload Name, Sales Unit, Area Manager and Division Manager. Missing consultant accounts are created automatically. Existing Name + Sales Unit records are skipped without updating them. Import the master before targets or daily figures.','')}
     ${card('targets','3. Monthly Target','Select the month and upload your full-month targets. Name or Sales Name and Sales Unit identify a Sales Master record. Re-upload updates matching employees for that month.',`<label class="lbl" for="up-month">Target month</label><input class="input" id="up-month" type="month" value="${dkey(now).slice(0,7)}">`)}
     ${card('daily','4. Daily Sales Data','Select the report date and upload the running month-to-date values. Same date & employee updates; different dates retain history. Billing days are taken from the files. Monthly targets determine earned bonus; MTD targets are shown for pace.',`<label class="lbl" for="up-date">Figures up to and including</label><input class="input" id="up-date" type="date" value="${dkey(yst)}">`)}
     </div>
@@ -2514,7 +2521,7 @@ let importingStaff=false;
 const staffHeader=['Name','Sales Unit','WN Number','Username','Team','Division','Plan Group','Password'];
 function staffTemplate(){
  if(me()?.role!=='admin')return;
- const X=window.XLSX,b=X.utils.book_new(),s=X.utils.aoa_to_sheet([staffHeader,...masterRows().filter(x=>!userByEmp(x.id)).map(x=>[x.name,x.unit,'','',x.area,x.divisionManager,'','']),...Array.from({length:25},()=>Array(8).fill(''))]);
+ const X=window.XLSX,b=X.utils.book_new(),s=X.utils.aoa_to_sheet([staffHeader,...masterRows().filter(x=>!linkedAccount(x.id)||linkedAccount(x.id).pendingPassword).map(x=>[x.name,x.unit,linkedAccount(x.id)?.employeeNo||'',linkedAccount(x.id)?.username||'',x.area,x.divisionManager,'','']),...Array.from({length:25},()=>Array(8).fill(''))]);
  s['!cols']=[32,22,32,24,22,22,22,36].map(wch=>({wch}));
  const last=Math.max(101,X.utils.decode_range(s['!ref']).e.r+1);
  for(let i=2;i<=last;i++)for(const col of ['A','B','C','D','H'])s[col+i]={t:'s',v:String(s[col+i]?.v??''),z:'@',s:{numFmt:'@'}};
@@ -2523,9 +2530,9 @@ function staffTemplate(){
 }
 function staffOpen(){
  if(me()?.role!=='admin'||importingStaff)return;
- openModal(`<h3>Bulk upload users</h3><p>Create active sales consultant accounts from the first worksheet or a CSV. Existing accounts are skipped. Add administrators individually.</p>
+ openModal(`<h3>Bulk upload users</h3><p>Create active sales consultant accounts from the first worksheet or a CSV. Pending logins receive their first password. Existing password-protected accounts are skipped.</p>
  <div class="row">${wcButton('staffTemplate','Excel template')}${wcButton('staffCSV','CSV template')}</div>
- <p>Match Sales Master by Name and Sales Unit. Enter each unique WN as WN followed by exactly eight digits, for example WN00180333. Keep all leading zeros. WN and username both work for sign-in. Username, Team, Division and Plan Group are optional. A blank username uses the WN. Use one row per person and up to 100 people per file.</p>
+ <p>Match Sales Master by Name and Sales Unit. WN is optional. If supplied, enter each unique WN as WN followed by exactly eight digits, for example WN00180333. Keep all leading zeros. WN and username both work for sign-in. Username, Team, Division and Plan Group are optional. A blank username uses the WN or the pending username. If both are blank for a new account, supply a username. Use one row per person and up to 100 people per file.</p>
  <p>Password is required for every new user. Use text with at least 6 characters and at most 72 UTF-8 bytes. Avoid spaces at either end. Keep the file private and remove it after use.</p>
  <label>Choose Excel or CSV<input id="staff-input" class="input" type="file" accept=".xlsx,.xls,.csv"></label>
  <div id="staff-error" class="err" role="alert"></div><div class="modal-foot">${wcButton('modal-close','Cancel')}</div>`);
@@ -2545,23 +2552,25 @@ function staffReview(raw,file){
  const headers=lines[0].map(norm);
  const aliases=[['wnnumber','wn','employeeid'],['name','fullname','consultantname'],['username','login'],['team'],['division'],['plangroup','plan'],['password'],['salesunit','unit']];
  const pos=aliases.map(a=>headers.findIndex(x=>a.includes(x)));
- if(pos[0]<0||pos[1]<0||pos[6]<0||pos[7]<0||headers.some(h=>h&&!aliases.some(a=>a.includes(h)))||aliases.some(a=>headers.filter(h=>a.includes(h)).length>1))throw Error('Use the eight-column template with Name, Sales Unit, WN Number and Password. Remove role columns and duplicate headings.');
+ if(pos[1]<0||pos[6]<0||pos[7]<0||headers.some(h=>h&&!aliases.some(a=>a.includes(h)))||aliases.some(a=>headers.filter(h=>a.includes(h)).length>1))throw Error('Use the eight-column template with Name, Sales Unit and Password. WN is optional. Remove role columns and duplicate headings.');
  const reserved=new Set(S.users.flatMap(u=>[u.username,u.empId,u.employeeNo].filter(Boolean).map(v=>v.toLowerCase()))),counts=new Map();
  const items=lines.slice(1).map((r,i)=>{
-  const [rawWN,name,user,team,division,plan]=pos.map(j=>String(r[j]??'').trim()),wn=rawWN.toUpperCase(),username=(user||wn).toLowerCase(),keys=[...new Set([username,wn.toLowerCase()])];
+  const [rawWN,name,user,team,division,plan]=pos.map(j=>String(r[j]??'').trim());
 
   const password=r[pos[6]]??'';
   const unit=String(r[pos[7]]??'').trim(),employee=masterByKey(name,unit);
+  const account=employee&&linkedAccount(employee.id),pendingUser=account?.pendingPassword&&account.role==='sales'?account:null;
+  const wn=(rawWN||pendingUser?.employeeNo||'').toUpperCase(),username=(user||wn||pendingUser?.username||'').toLowerCase(),keys=[...new Set([username,wn.toLowerCase()].filter(Boolean))];
   if(employee)keys.push('master:'+employee.id);
   for(const key of keys)counts.set(key,(counts.get(key)||0)+1);
   let reason='';
-  if(!name||name.length>120)reason='Check name';
-  else if(!/^WN[0-9]{8}$/.test(wn))reason='Use WN followed by 8 digits, e.g. WN00180333';
+  if(!name||name.length>160)reason='Check name';
+  else if(wn&&!/^WN[0-9]{8}$/.test(wn))reason='Use WN followed by 8 digits, e.g. WN00180333';
   else if(!/^[a-z0-9][a-z0-9._+-]{0,127}$/.test(username))reason='Invalid username';
-  else if(keys.some(x=>reserved.has(x)))reason='Already in use';
+  else if(keys.some(x=>reserved.has(x)&&x!==pendingUser?.username&&x!==pendingUser?.employeeNo?.toLowerCase()))reason='Already in use';
   else if(!unit&&pos[7]>=0)reason='Missing Sales Unit';
   else if(!employee)reason='Name and Sales Unit not found in Sales Master';
-  else if(userByEmp(employee.id))reason='Existing consultant account';
+  else if(account&&!pendingUser)reason='Existing consultant account';
   else if(r.some((x,j)=>!headers[j]&&String(x??'').trim()))reason='Extra columns';
   else if(typeof password!=='string')reason='Use text for Password';
   else if(!password)reason='Missing password';
@@ -2775,11 +2784,11 @@ function viewUsers(){
  if(me()?.role!=='admin')return '';
  const btn=(a,label,id='')=>`<button type="button" class="btn btn-sm ${a==='create'?'btn-primary':''}" data-act="directory" data-command="${a}" data-id="${esc(id)}">${label}</button>`;
  return `<section class="card"><div class="card-head"><h3>Manage users</h3><div class="row">${wcButton('nav','Login activity','data-view="activity"')}${wcButton('staffOpen','Bulk upload users')}${btn('create','+ Add user')}</div></div>
- <p class="muted">${S.users.filter(x=>x.active).length} active · ${S.users.filter(x=>!x.active).length} inactive &nbsp; · &nbsp; Consultants can sign in with their username or WN.</p>
+ <p class="muted">${S.users.filter(x=>x.active).length} active · ${S.users.filter(x=>!x.active).length} inactive &nbsp; · &nbsp; Consultants sign in with a username or optional WN. For new Sales Master accounts, select Set password or use Bulk upload users.</p>
  <input class="input" type="search" id="find-account" aria-label="Search accounts" placeholder="Find a name, username or WN" style="max-width:390px;margin:8px 0 16px">
- <div class="tblwrap" id="roster"><table class="tbl"><thead><tr><th>Account</th><th>WN</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody id="user-rows">${S.users.map(u=>`<tr><td><b>${esc(u.name)}</b>${u.id===sess.uid?' (you)':''}<br><span class="muted">${esc(u.username)}</span></td><td>${esc(u.employeeNo||'—')}</td><td>${u.role==='admin'?'Administrator':'Consultant'}</td>
- <td><b style="color:${u.active?'#13764c':'#a33730'}">${u.active?'Active':'Inactive'}</b></td>
- <td><div style="display:flex;gap:6px;flex-wrap:wrap">${btn('edit','Edit profile',u.id)}${u.role==='sales'?btn('assign',u.empId?'Change report link':'Assign report link',u.id):''}${btn('reset','Reset password',u.id)}${u.id===sess.uid?'':btn(u.active?'deactivate':'activate',u.active?'Deactivate':'Activate',u.id)}</div></td></tr>`).join('')}</tbody></table></div><p hidden id="no-account">No matching users.</p></section>`;
+ <div class="tblwrap" id="roster"><table class="tbl"><thead><tr><th>Account</th><th>WN</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody id="user-rows">${S.users.map(u=>`<tr><td><b>${esc(u.name)}</b>${u.id===sess.uid?' (you)':''}<br><span class="muted">${esc(u.username)}</span>${u.empId&&S.master[u.empId]?'<br>'+esc(S.master[u.empId].unit):''}</td><td>${esc(u.employeeNo||'—')}</td><td>${u.role==='admin'?'Administrator':'Consultant'}</td>
+ <td><b style="color:${u.active?'#13764c':'#a33730'}">${u.pendingPassword?'Password pending':u.active?'Active':'Inactive'}</b></td>
+ <td><div style="display:flex;gap:6px;flex-wrap:wrap">${btn('edit','Edit profile',u.id)}${u.role==='sales'&&!u.pendingPassword?btn('assign',u.empId?'Change report link':'Assign report link',u.id):''}${btn('reset',u.pendingPassword?'Set password':'Reset password',u.id)}${u.id===sess.uid||u.pendingPassword?'':btn(u.active?'deactivate':'activate',u.active?'Deactivate':'Activate',u.id)}</div></td></tr>`).join('')}</tbody></table></div><p hidden id="no-account">No matching users.</p></section>`;
 }
 document.addEventListener('input',e=>{
  if(e.target.id!=='find-account')return;
@@ -2790,22 +2799,24 @@ document.addEventListener('input',e=>{
 function directoryDialog(el){
  if(me()?.role!=='admin'||writing||dirty||refreshInFlight)return toast('Wait for saving to finish.');
  const {command:a,id}=el.dataset,u=S.users.find(x=>x.id===id),edit=a==='edit',create=a==='create',assign=a==='assign',pass=create||assign||a==='reset';
- const title={edit:'Edit profile',create:'Add user',assign:u?.empId?'Change report link':'Assign report link',reset:'Reset password',activate:'Activate',deactivate:'Deactivate'}[a];
+ const title={edit:'Edit profile',create:'Add user',assign:u?.empId?'Change report link':'Assign report link',reset:u?.pendingPassword?'Set password and activate':'Reset password',activate:'Activate',deactivate:'Deactivate'}[a];
  const field=(label,key,value='',type='text',required=true)=>`<label class="field" style="display:block;margin:12px 0">${label}<input class="input" name="${key}" type="${type}" ${key==='wn'?'list="master-ids"':key==='employeeNo'?'pattern="[Ww][Nn][0-9]{8}" placeholder="WN00180333" title="WN followed by eight digits"':''} autocomplete="${type==='password'?'new-password':'off'}" ${required?'required':''} value="${esc(value)}"></label>`;
  openModal(`<form id="directory-form"><h3>${title}</h3>
  ${create?`<label class="field">Role<select class="input" name="role"><option value="sales">Sales consultant</option><option value="admin">Administrator</option></select></label>${field('Full name','name')}${field('Username','username','','text',false)}`:`<p><b>${esc(u.name)}</b> · ${esc(u.username)}${u.employeeNo?' · WN '+esc(u.employeeNo):''}</p>`}
+ ${edit&&u.id!==sess.uid?`<label class="field">Role<select name="role" class="input"><option value="sales" ${u.role==='sales'?'selected':''}>Sales consultant</option><option value="admin" ${u.role==='admin'?'selected':''}>Administrator</option></select></label>${u.role==='admin'&&!u.reservedMaster?`<label class="field" hidden>Sales Master for consultant access<select name="reportLink" class="input"><option value="">Select a consultant</option>${masterRows().filter(r=>!linkedAccount(r.id)).map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name+' · '+r.unit)+'</option>').join('')}</select></label>`:''}`:''}
  ${edit?field('Full name','name',u.name)+field('Username','username',u.username)+`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0 12px">${[['Team','team'],['Division','division'],['Plan group','plan'],['Joining date','joined'],['Leaving date','left']].map(([label,k])=>field(label,k,u[k]||'',['left','joined'].includes(k)?'date':'text',false)).join('')}</div><div id="rename-pw" hidden><p>Changing the username requires a new password and ends current sessions.</p>${field('New password','password','','password',false)+field('Confirm password','repeat','','password',false)}</div>`:''}
- ${create||edit&&u.role==='sales'?field('WN Number (WN + 8 digits)','employeeNo',u?.employeeNo||'','text',true):''}
+ ${create||edit&&u.role==='sales'?field('WN Number (optional, WN + 8 digits)','employeeNo',u?.employeeNo||'','text',false):''}
  ${create||assign?field('Employee ID (from Sales Master)','wn',u?.empId)+`<datalist id="master-ids">${masterRows().map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.unit)}</option>`).join('')}</datalist>`:''}
- <p class="muted" id="directory-tip">${edit?'Use Change report link to assign the Sales Master Employee ID for report access. A leaving date alone does not deactivate an account.':create?'For a sales user, enter the Employee ID shown in Sales Master. Enter the actual WN for login. A blank username uses WN when supplied. New accounts are active immediately.':assign?'Verify the Sales Master record before changing the report link. This changes access to commission records and ends existing sessions. A WN-only username will also change. Account status stays the same.':a==='reset'?'This ends all sessions for this user and keeps their account status unchanged.':a==='activate'?'Allow this user to sign in again?':'End all sessions and block sign-in? Their reports will be kept.'}</p>
+ <p class="muted" id="directory-tip">${edit?'Use Change report link to assign the Sales Master Employee ID for report access. A leaving date alone does not deactivate an account.':create?'For a sales user, enter the Employee ID shown in Sales Master. WN is optional. Provide a username if WN is blank. New accounts are active immediately.':assign?'Verify the Sales Master record before changing the report link. This changes access to commission records and ends existing sessions. A WN-only username will also change. Account status stays the same.':a==='reset'?'This ends all sessions for this user and keeps their account status unchanged.':a==='activate'?'Allow this user to sign in again?':'End all sessions and block sign-in? Their reports will be kept.'}</p>
  ${pass?field('New password','password','','password')+field('Confirm password','repeat','','password')+'<p class="small muted">Use at least 6 characters and at most 72 UTF-8 bytes. Share the password privately.</p>':''}
  <div role="alert" style="color:#ba0014" id="directory-error"></div><div class="modal-foot"><button type="button" class="btn" data-act="modal-close">Cancel</button><button type="submit" class="btn ${a==='deactivate'?'btn-danger':'btn-primary'}">${edit?'Save profile':title}</button></div></form>`);
  const form=$('#directory-form'),items=form.elements,err=$('#directory-error'),version=revision;
  if(edit)items.username.oninput=()=>{$('#rename-pw').hidden=items.username.value.trim().toLowerCase()===u.username};
+ if(edit&&items.reportLink)items.role.onchange=()=>{items.reportLink.parentElement.hidden=items.role.value!=='sales';items.reportLink.required=items.role.value==='sales'};
  if(create)items.role.onchange=()=>{
   const admin=items.role.value==='admin';
-  items.employeeNo.required=!admin;items.employeeNo.disabled=admin;items.employeeNo.parentElement.hidden=admin;items.wn.disabled=admin;items.wn.parentElement.style.display=admin?'none':'block';items.username.required=admin;
-  $('#directory-tip').textContent=admin?'Administrators can view all figures and manage all accounts. A username is required.':'For a sales user, enter the Employee ID shown in Sales Master. Enter the actual WN for login. A blank username uses WN when supplied. New accounts are active immediately.';
+  items.employeeNo.required=false;items.employeeNo.disabled=admin;items.employeeNo.parentElement.hidden=admin;items.wn.disabled=admin;items.wn.parentElement.style.display=admin?'none':'block';items.username.required=admin;
+  $('#directory-tip').textContent=admin?'Administrators can view all figures and manage all accounts. A username is required.':'For a sales user, enter the Employee ID shown in Sales Master. WN is optional. Provide a username if WN is blank. New accounts are active immediately.';
  };
  form.onsubmit=async e=>{
   e.preventDefault();e.stopPropagation();
@@ -2815,6 +2826,10 @@ function directoryDialog(el){
   if(!needsPassword)delete data.password;
   if(needsPassword&&data.password!==data.repeat){err.textContent='Passwords must match.';return}
   if(needsPassword&&([...data.password.trim()].length<6||new TextEncoder().encode(data.password).length>72)){err.textContent='Use at least 6 characters and at most 72 UTF-8 bytes.';return}
+  if(edit&&data.role&&data.role!==u.role){
+   if(!confirm(data.role==='admin'?'Grant full administrator access to all users, sales figures and settings? Current sessions will end.':'Restrict this account to its own consultant dashboard and end current sessions?'))return;
+   data.confirmAdmin=data.role==='admin';
+  }
   if(create&&data.role==='admin'&&!confirm('Give this user full administrator access?'))return;
   delete data.repeat;form.inert=true;err.textContent='Saving…';
   try{
@@ -2973,7 +2988,9 @@ function detectFor(type, rows) {
   return d;
 }
 function setPath(obj, path, val) { const ks = path.split('.'), last = ks.pop(); ks.reduce((o, k) => o[k], obj)[last] = val; }
+function linkedAccount(key){return S.users.find(u=>u.empId===key||u.reservedMaster===key)}
 function buildMasterRecords(){
+ const provision=new Set();
  const P=pending,spec=SPECS[P.type],all=P.tables[P.ti].rows,hdr=all[P.hr]||[],out=[],warns=[],errors=[],seen=new Set();let skipped=0,existing=0;
  const required=spec.fields.filter(x=>x.req);
  if(required.some(f=>P.map[f.k]<0))return {out,warns,errors,skipped};
@@ -2988,7 +3005,7 @@ function buildMasterRecords(){
   const key=masterKey(o.name,o.unit), old=masterByKey(o.name,o.unit);
   if(r.length>hdr.length&&r.slice(hdr.length).some(v=>String(v??'').trim())){errors.push('Row '+line+': unexpected extra columns. Quote CSV values containing commas.');continue;}
   if(P.type==='master'){
-   if(old||seen.has(key)){skipped++;existing++;continue;}
+   if(old||seen.has(key)){if(old&&!linkedAccount(old.id))provision.add(old.id);skipped++;existing++;continue;}
    if(!o.area||!o.divisionManager){errors.push('Row '+line+': Area Manager and Division Manager are required.');continue;}
    if([o.name,o.unit,o.area,o.divisionManager].some(v=>v.length>160)){errors.push('Row '+line+': text exceeds 160 characters.');continue;}
    seen.add(key);out.push({id:'SM-'+rid(12).toUpperCase(),name:o.name,unit:o.unit,area:o.area,divisionManager:o.divisionManager});continue;
@@ -3012,6 +3029,10 @@ function buildMasterRecords(){
   }
   if(valid)out.push(rec);
  }
+ if(P.type==='master'){
+  for(const e of out)provision.add(e.id);
+  warns.push(provision.size+' missing consultant login(s) will be created. Set passwords in Users. Existing accounts are unchanged.');
+ }
  if(P.type==='master')warns.push(existing+' existing or repeated master row(s) will be skipped. No manager or unit information will be overwritten.');
  if(P.type==='targets')warns.push('Existing employee records for this month will be updated. Other employees and other months are kept.');
  if(P.type==='daily'){
@@ -3019,7 +3040,7 @@ function buildMasterRecords(){
   const ex=S.daily[P.period.slice(0,7)]?.[P.period],ids=new Set(out.map(x=>x.id));P.others=ex?Object.keys(ex).filter(id=>!ids.has(id)).length:0;
   if(ex)warns.push('A report already exists on this date. Matching employees will be updated; other rows are kept unless you select replace.');
  }
- return {out,skipped,warns,errors};
+ return {out,skipped,warns,errors,provision:[...provision]};
 }
 function buildRecords() {
   if(['master','targets','daily'].includes(pending.type))return buildMasterRecords();
@@ -3143,7 +3164,7 @@ function renderPreview() {
     ${b.errors.length?`<p class="err">${esc(b.errors.slice(0,6).join(' '))}</p>`:''}
     ${Pn.type === 'daily' && Pn.others ? `<label class="check"><input type="checkbox" id="pv-replace" data-on="replace" ${Pn.replace ? 'checked' : ''}> Replace the whole date: remove the ${Pn.others} consultant(s) who are not in this file</label>` : ''}
     ${b.warns.length ? `<ul class="notes">${b.warns.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
-    <div class="modal-foot"><button class="btn" type="button" data-act="modal-close">Cancel</button><button class="btn btn-primary" type="button" data-act="import"${missing.length || b.errors.length || !b.out.length || shut ? ' disabled' : ''}>Import ${b.out.length} row(s)</button></div>`, true);
+    <div class="modal-foot"><button class="btn" type="button" data-act="modal-close">Cancel</button><button class="btn btn-primary" type="button" data-act="import"${missing.length || b.errors.length || (!b.out.length&&!b.provision?.length) || shut ? ' disabled' : ''}>Import ${b.out.length} row(s)${b.provision?.length?' · Create '+b.provision.length+' login(s)':''}</button></div>`, true);
 }
 function storeImport(original,previousMonth) {
   save(); teamCache=null;
@@ -3157,7 +3178,7 @@ async function commitUpload() {
   const Pn = pending; if (closedFor(Pn)) return;
   const b = buildRecords(), u = me(), temps = [];
   const original=JSON.stringify(S), previousMonth=sess.ym;
-  if(b.errors.length || !b.out.length) return renderPreview();
+  if(b.errors.length || (!b.out.length&&!b.provision?.length)) return renderPreview();
 
   const copy = v => (v == null ? null : JSON.parse(JSON.stringify(v))), dym = Pn.period.slice(0, 7), now = Date.now();
   S.undo = { t: now, type: Pn.type, period: Pn.period, file: Pn.file, prev: copy(Pn.type === 'matrix' ? S.matrices[Pn.period] : Pn.type === 'targets' ? S.targets[Pn.period] : Pn.type === 'daily' ? (S.daily[dym] || {})[Pn.period] : Pn.type === 'customers' ? S.customers[Pn.period] : Pn.type==='recovery'?S.recovery[Pn.period]:S.users) };
@@ -3166,7 +3187,7 @@ async function commitUpload() {
   Object.keys(Pn.map).forEach(k => { if (Pn.map[k] >= 0 && norm(hdr[Pn.map[k]])) S.maps[Pn.type][k] = norm(hdr[Pn.map[k]]); });
   simM = null;
   if (Pn.type === 'matrix') S.matrices[Pn.period] = Object.assign(buildMatrix(b.out, parseInt(Pn.period, 10)).matrix, { group: Pn.period.split('|')[1] || '' });
-  else if (Pn.type === 'master') {for(const r of b.out)S.master[r.id]=r; S.undo=null;}
+  else if (Pn.type === 'master') {for(const r of b.out)S.master[r.id]=r; S.provision=b.provision; S.undo=null;}
   else if (Pn.type === 'targets') { S.targets[Pn.period] = mergeRows(S.targets[Pn.period],b.out,false,false); sess.ym = Pn.period; }
   else if (Pn.type === 'daily') { putDaily(Pn.period, b.out, Pn.replace); sess.ym = Pn.period.slice(0, 7); }
   else if(Pn.type==='recovery'){
