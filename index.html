@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-K5NrulXuZmWDjAQasHdG3iEZFAJmVx1dvS6IDvt6qTQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mhqt6LcRrfvTQRmPwYmD41L7XudBrklNZR2E2rm37/Y=' 'sha256-QBxOBoBWsEbbE46Q3nuP4R8ec4y6Ld0S5ElRgQYVHmg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -250,6 +250,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 .mgWrap .mgScroll .mgTag{display:inline-block;white-space:normal;max-width:320px}
 .mgWrap .mgScroll table{font-variant-numeric:tabular-nums}
 @container(max-width:600px){.mgWrap .mvTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.mgWrap .mvTabs button{font-size:12px;padding:7px 3px}.mgWrap .mvTabs button:last-child{grid-column:1/-1}}
+#mgHost,#mgHost #view{container-type:inline-size}#mgHost #view{padding:0;margin:auto}
+.mxLayout,.mxLayout *{box-sizing:border-box}.mxLayout{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:100vh;align-items:start}.mxSide{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;color:white;background:#202328}.mxBrand{background:linear-gradient(140deg,#e20012,#b90000);padding:20px 22px}.mxBrand b{font-size:23px;font-weight:900;letter-spacing:-.04em}.mxSide small{display:block;font-size:12px;color:#eceef2}.mxSide footer{padding:16px 20px;border-top:1px solid #ffffff25;overflow-wrap:anywhere}.mxSide footer button{margin-top:10px;border:1px solid #ffffff38}.mxLinks{overflow:auto;flex:1;padding:16px 12px}.mxLinks input{font:inherit;width:100%;color:white;background:#30343a;border:1px solid #555a63;border-radius:8px;padding:10px}.mxLinks input::placeholder{color:#bbc0c7}
+.mxLinks details{margin:16px 0}.mxLinks summary{cursor:pointer;font-size:11px;text-transform:uppercase;font-weight:700;letter-spacing:.1em;color:#c4c9d2;margin:8px}.mxSide button{font:500 14px/1.25 system-ui;background:none;color:#eef0f3;border:0;width:100%;text-align:left;padding:9px 13px;border-radius:6px;cursor:pointer}.mxSide button:hover{background:#33383e}.mxSide [aria-current]{background:#393c42;box-shadow:inset 3px 0 #ef2632;font-weight:700}.mxLayout .mgWrap{min-width:0;width:100%;padding:24px;margin:0 auto}
+.mxTitle{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}.mxTitle h1{font-size:27px;line-height:1.2;color:#181e27;margin:4px 0;letter-spacing:-.04em}.mxTitle span,.mxTitle small{font-size:13px;color:#505965}.mxTitle b{color:#af0014;font-size:12px;margin-right:8px}.mxTitle button,.mxFilters button{font-weight:600;font-size:13px}.mxTitle [data-present]{background:#c00;color:white}.mxMobile{display:none}
+.mgWrap>.mxFilters{display:flex;flex-wrap:wrap;align-items:end;gap:12px;padding:14px 18px;margin:19px 0}.mxFilters label{flex:1 1 130px;min-width:0}.mxFilters select{width:100%;min-width:0;max-width:100%;font-size:13px}.mxFilters label:last-of-type{flex-grow:1.5}.mxLayout .mgWrap .mgBox{border-radius:13px;padding:18px}.mxLayout .mgWrap>.mgBox{margin-top:16px}
+.mxAlerts,.mxChart{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}.mgWrap .mxAlerts button{padding:12px;text-align:left;background:linear-gradient(145deg,#fff,#fff4f3);font-weight:600;font-size:12px;line-height:1.35}.mgWrap .mxAlerts strong{margin:0 0 6px;color:#b80013;font-size:24px}.mgWrap .mxAlerts [aria-pressed=true]{border-color:#cc0012;box-shadow:inset 0 0 0 1px #cc0012}.mxChart>div{border-left:1px solid #e3e5ed;padding:0 10px;font-size:12px}.mxChart b{display:block;margin:0 0 8px}.mxChart .mgBar{margin:4px 0 10px}.mxChart>div>div:first-of-type i{background:var(--red)}.mxChart>div>div:last-child i{background:var(--teal)}
+.mxPresent .mxLayout{grid-template-columns:1fr}.mxPresent .mxSide{display:none}.mxPresent .mxTitle [data-present]{background:#313846}.mxPresent .mxTitle [data-present]:before{content:'Exit '}
+#view .mxSide{top:62px;height:calc(100vh - 62px)}
+@container(max-width:990px){.mxLayout{grid-template-columns:minmax(0,1fr)}.mxLayout .mxMobile{display:inline-block}.mxSide{display:none}.mxOpen .mxSide,#view.mxOpen .mxSide{display:flex;position:static;height:auto;max-height:65vh}.mxOpen .mxLinks{flex:auto}.mxPresent .mxMobile{display:none}.mxLayout .mgWrap{padding:14px}}
+@container(max-width:920px){.mxAlerts,.mxChart{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container(max-width:560px){.mxAlerts,.mxChart{grid-template-columns:repeat(2,minmax(0,1fr))}.mxLayout .mgWrap .mgBox{padding:14px}.mxTitle h1{font-size:23px}.mxTitle button{padding:8px}.mxFilters label{flex-basis:100px}}
 </style></head>
 <body>
 <div id="app">
@@ -2871,7 +2882,7 @@ function managerBoard(host,data,user,demo=false,initial=''){
  const months=[...new Set([...data.targets.map(r=>r.month.slice(0,7)),...data.daily.map(r=>r.report_date.slice(0,7))])].sort().reverse();
  const label=m=>new Date(m+'-01T12:00:00Z').toLocaleString('en-GB',{month:'long',year:'numeric'});
  const select=(key,title,items)=>'<label>'+title+'<select data-filter="'+key+'">'+items.map(([v,t])=>'<option value="'+e(v)+'" '+(v===state[key]?'selected':'')+'>'+e(t)+'</option>').join('')+'</select></label>';
- const div=user.role==='division_manager',state={month:months.includes(initial)?initial:months[0]||'',area:'',status:'',sort:'risk',detail:'',page:0};
+ const div=user.role==='division_manager',state={month:months.includes(initial)?initial:months[0]||'',area:'',status:'',sort:'risk',detail:'',page:0,unit:'',who:'',alert:0};
  const areas=[...new Set(data.staff.map(x=>x.area))].sort();
  const ratio=(v,t)=>Number.isFinite(v)&&t>0?100*v/t:null;
  const bar=v=>'<div class="mgBar"><i style="width:'+Math.min(100,Math.max(0,v||0))+'%"></i></div>';
@@ -2896,7 +2907,7 @@ function managerBoard(host,data,user,demo=false,initial=''){
  function draw(){
  const month=state.month,dayRows=data.daily.filter(x=>x.report_date.startsWith(month+'-')),latest=dayRows.map(x=>x.report_date).sort().at(-1);
  const targets=new Map(data.targets.filter(x=>x.month.startsWith(month+'-')).map(x=>[x.wn,x])),daily=new Map(dayRows.map(x=>[x.wn,x]));
- const staff=data.staff.filter(x=>!state.area||x.area===state.area).map(x=>{
+ const staff=data.staff.filter(x=>(!state.area||x.area===state.area)&&(!state.unit||x.unit===state.unit)&&(!state.who||x.id===state.who)).map(x=>{
   const t=targets.get(x.id)||{},a=daily.get(x.id)||{},sales=a.turnover,coll=Number.isFinite(a.collected_amount)?a.collected_amount+(a.cod_advance||0):null;
   const st=t.sales_target,ct=t.collection_target,sp=ratio(sales,a.sales_target_mtd),cp=ratio(coll,a.collection_target_mtd);
   const status=!a.report_date?'No report':a.report_date!==latest?'Earlier report':!(st>0&&ct>0)||sp==null||cp==null?'Check data':cp<100&&sp<100?'Both behind':cp<100?'Collection gap':sp<100?'Sales gap':'On pace';
@@ -2918,7 +2929,7 @@ function managerBoard(host,data,user,demo=false,initial=''){
  const focus=ok.filter(x=>x.behind).sort((a,b)=>(b.a.collection_target_mtd-b.coll)-(a.a.collection_target_mtd-a.coll));
  const cards=focus.slice(0,3).map((x,j)=>'<button data-who="'+e(x.id)+'"><b><i class="mgRank">0'+(j+1)+'</i>'+e(x.name)+'</b><span>'+[x.cp<100?'Collect '+money(x.a.collection_target_mtd-x.coll):'',x.sp<100?'Sell '+money(x.a.sales_target_mtd-x.sales):''].filter(Boolean).join(' · ')+'</span></button>').join('');
  const visible=staff.filter(x=>!state.status||(state.status==='behind'?x.behind:state.status==='missing'?!x.valid:x.valid&&!x.behind)).sort((a,b)=>state.sort==='name'?a.name.localeCompare(b.name):state.sort==='sales'?(a.sp??Infinity)-(b.sp??Infinity):state.sort==='collection'?(a.cp??Infinity)-(b.cp??Infinity):Number(b.behind)-Number(a.behind)||Math.min(a.sp??Infinity,a.cp??Infinity)-Math.min(b.sp??Infinity,b.cp??Infinity));
- const rollup=div&&!state.area?'<div class="mgBox"><h3>Area performance</h3><div class="mgAreas">'+areas.map(k=>{
+ const rollup=div&&!state.area?'<div class="mgBox"><h3>Area performance</h3><div class="mgAreas">'+areas.filter(k=>staff.some(r=>r.area===k)).map(k=>{
   const team=staff.filter(x=>x.area===k),sub=team.filter(x=>x.valid);
   const p=ratio(sum(sub,x=>x.sales),sum(sub,x=>x.a.sales_target_mtd)),q=ratio(sum(sub,x=>x.coll),sum(sub,x=>x.a.collection_target_mtd));
   return '<button data-team="'+e(k)+'"><b>'+avatar(k)+e(k)+' <i class="mgGo">↗</i></b><span>'+sub.length+' of '+team.length+' included</span><div class="mgFlex">Sales pace<b>'+pct(p)+'</b></div>'+bar(p)+'<div class="mgFlex">Collection pace<b>'+pct(q)+'</b></div>'+bar(q)+'</button>';
@@ -2929,8 +2940,7 @@ function managerBoard(host,data,user,demo=false,initial=''){
   const v=j?x.coll:x.sales,g=j?x.ct:x.st,n=x.t.total_billing_days-x.a.billing_day;
   return '<div><b>'+l+'</b><p>'+money(v)+' of '+money(g)+' · '+pct(ratio(v,g))+'</p>MTD target '+money(j?x.a.collection_target_mtd:x.a.sales_target_mtd)+'<p>Per remaining billing day <b>'+money(x.valid&&n>0&&Number.isInteger(x.a.billing_day)?Math.ceil(Math.max(0,g-v)*100/n-1e-7)/100:null)+'</b></p></div>';
  }).join('')+'</div></div>':'';
- const tabs=['Overview','Sales','Collections','Customers','Productivity','Forecast','Daily trend','Month comparison',div?'Areas':'Sales units','Coaching','Report quality'];
- const nav='<div class="mvTabs" role="group" aria-label="Manager dashboards">'+tabs.map((v,i)=>'<button data-page="'+i+'" aria-pressed="'+(i===state.page)+'">'+v+'</button>').join('')+'</div>';
+ const tabs=['Executive overview','Sales','Collections','Customers','Productivity','Forecast','Daily trend','Month comparison',div?'Areas':'Sales units','Coaching','Report quality','Management alerts','Team scorecard','Six-month review'];
  const sum0=(a,f)=>a.reduce((s,x)=>s+f(x),0),finite=Number.isFinite,delta=(a,b)=>finite(a)&&finite(b)?a-b:null;
  const rem=(g,v)=>finite(g)&&finite(v)?Math.max(0,g-v):null;
  const left=x=>Number.isInteger(x.t.total_billing_days)&&Number.isInteger(x.a.billing_day)&&x.a.billing_day>=0&&x.t.total_billing_days>=x.a.billing_day?x.t.total_billing_days-x.a.billing_day:null;
@@ -2948,8 +2958,41 @@ function managerBoard(host,data,user,demo=false,initial=''){
   const list=dated.filter(x=>finite(v(x))&&g(x)>0&&p(x)>0),gap=x=>rem(p(x),v(x)),at=list.filter(x=>gap(x)===0).length;
   return group([meter(name,list,v,g,p),tile('Individual MTD shortfalls',money(sum(list,gap)),'Surpluses do not offset shortfalls'),tile('On pace',at+' / '+list.length,(list.length-at)+' below MTD target')])+section(name+' by consultant',list.length+' of '+staff.length+' included · Sorted by MTD shortfall. Daily requirement uses remaining billing days. Amounts in AED.',tableView(['Consultant','Actual','MTD target','Pace','MTD gap','Month target','Month %','Month gap','Required / day'],list.sort((a,b)=>gap(b)-gap(a)).map(x=>[personLink(x),fmt(v(x)),fmt(p(x)),chip(ratio(v(x),p(x))),fmt(gap(x)),fmt(g(x)),pct(ratio(v(x),g(x))),fmt(rem(g(x),v(x))),fmt(need(x,g(x),v(x)))])));
  }
+ const groups=[['Management',[0,11,12,9]],['Performance',[1,2,3,4]],['Analysis',[5,6,7,13,8,10]]];
+ const role=div?'Division Manager':'Area Manager';
+ const menu='<aside class="mxSide"><div class="mxBrand"><b>WÜRTH</b><small>Sales performance</small></div><div class="mxLinks"><input type="search" placeholder="Find a page" aria-label="Find a page" data-find>'+groups.map(([label,items])=>'<details open><summary>'+label+'</summary>'+items.map(i=>'<button data-page="'+i+'" '+(state.page===i?'aria-current="page"':'')+'>'+tabs[i]+'</button>').join('')+'</details>').join('')+'</div><footer><b>'+e(user.name)+'</b><small>'+role+' · View only</small>'+(demo?'':'<button data-job="logout">Sign out</button>')+'</footer></aside>';
+ const areasNow=data.staff.filter(r=>!state.area||r.area===state.area),units=[...new Set(areasNow.map(r=>r.unit))].sort(),teamNow=areasNow.filter(r=>!state.unit||r.unit===state.unit);
+ const filters='<div class="mgBox mxFilters">'+select('month','Reporting month',months.map(m=>[m,label(m)]))+(div?select('area','Area Manager',[['','All areas'],...areas.map(a=>[a,a])]):'')+select('unit','Sales unit',[['','All units'],...units.map(u=>[u,u])])+select('who','Consultant',[['','All consultants'],...teamNow.map(r=>[r.id,r.name+' · '+r.unit])])+'<button data-reset>Reset</button></div>';
+ const alerts=[['Collection below 75% of MTD',dated.filter(r=>r.cp!=null&&r.cp<75)],['Sales below MTD target',dated.filter(r=>r.sp!=null&&r.sp<100)],['Negative CB',dated.filter(r=>r.a.cb<0)],['Below 30 MBC',dated.filter(r=>finite(r.a.mbc)&&r.a.mbc<30)],['Lines below target',dated.filter(r=>finite(r.a.avg_lines)&&r.a.avg_lines<r.t.lines_target)],['Reports to check',staff.filter(r=>!r.valid)]];
+ const alertBlock=section('Management alerts','Select a count to review the consultants. A consultant can appear in several groups.','<div class="mxAlerts">'+alerts.map(([title,list],i)=>'<button data-alert="'+i+'" aria-pressed="'+(state.page===11&&state.alert===i)+'"><strong>'+list.length+'</strong>'+title+'</button>').join('')+'</div>');
+ const review=list=>tableView(['Consultant','Sales pace','Collection pace','Sales gap MTD','Collection gap MTD','MBC','CB','Lines/day','Report'],list.map(r=>[personLink(r),chip(r.sp),chip(r.cp),fmt(rem(r.a.sales_target_mtd,r.sales)),fmt(rem(r.a.collection_target_mtd,r.coll)),fmt(r.a.mbc),fmt(r.a.cb),fmt(r.a.avg_lines),e(r.a.report_date||'—')]));
+ const six=month?Array.from({length:6},(_,i)=>new Date(Date.UTC(+month.slice(0,4),+month.slice(5)-6+i,1)).toISOString().slice(0,7)):[];
+ const selectedIds=new Set(staff.map(r=>r.id));
+ const monthly=six.map(m=>{
+  const records=data.daily.filter(r=>selectedIds.has(r.wn)&&r.report_date.startsWith(m)),date=records.map(r=>r.report_date).sort().at(-1);
+  const goals=new Map(data.targets.filter(r=>r.month.startsWith(m)).map(r=>[r.wn,r]));
+  const pairs=records.filter(r=>r.report_date===date&&finite(r.turnover)&&finite(r.collected_amount)&&goals.get(r.wn)?.sales_target>0&&goals.get(r.wn)?.collection_target>0);
+  const s=sum(pairs,r=>r.turnover),c=sum(pairs,r=>r.collected_amount+(r.cod_advance||0));
+  return {m,date,s,c,n:pairs.length,sp:ratio(s,sum(pairs,r=>goals.get(r.wn).sales_target)),cp:ratio(c,sum(pairs,r=>goals.get(r.wn).collection_target)),full:pairs.length&&pairs.every(r=>r.billing_day>0&&r.billing_day===goals.get(r.wn).total_billing_days)};
+ });
+ const historyChart=()=>section('Six-month performance','Monthly target achievement · Sales in red and collections in teal. Missing months are left blank.','<div class="mxChart">'+monthly.map(r=>'<div><b>'+label(r.m)+'</b>'+[r.sp,r.cp].map(v=>'<div>'+pct(v)+bar(v)+'</div>').join('')+'</div>').join('')+'</div>');
+ const score=list=>section('Consultant scorecard','Sales and collection use MTD targets. MBC, CB and lines use monthly targets. Select a name to review gaps.',tableView(['Consultant','Sales pace','Collection pace','MBC','CB','Lines / day','Targets met','Days left'],list.map(r=>{
+ const checks=[[r.sales,r.a.sales_target_mtd],[r.coll,r.a.collection_target_mtd],[r.a.mbc,r.t.mbc_target],[r.a.cb,r.t.cb_target],[r.a.avg_lines,r.t.lines_target]];
+ const known=checks.filter(([a,b],i)=>finite(a)&&finite(b)&&(i>=2||b>0));
+ return [personLink(r),chip(r.sp),chip(r.cp),...checks.slice(2).map(([a,b])=>chip(!finite(a)||!finite(b)?null:a>=b?100:0,fmt(a)+' / '+fmt(b))),r.valid?known.filter(([a,b])=>a>=b).length+' / '+known.length:e(r.status),fmt(left(r))];
+ })));
+ const profile=x?detail.slice(0,-6)+tableView(['Metric','Actual','Monthly target','Remaining','Required per day'],[['Sales · AED',x.sales,x.st],['Collection · AED',x.coll,x.ct],['MBC',x.a.mbc,x.t.mbc_target],['CB',x.a.cb,x.t.cb_target],['Lines / day',x.a.avg_lines,x.t.lines_target]].map(([key,a,g],i)=>{
+ const daily=x.valid&&left(x)>0&&finite(g)&&finite(a)?(i===4?Math.ceil(Math.max(0,g*x.t.total_billing_days-a*x.a.billing_day)*100-1e-7)/100:i>=2?Math.ceil(rem(g,a)/left(x)):need(x,g,a)):null;
+ return [key,fmt(a),fmt(g),fmt(rem(g,a)),fmt(daily)];
+ }))+'<p>Billing days completed · '+fmt(x.a.billing_day)+' / '+fmt(x.t.total_billing_days)+' &nbsp; · &nbsp; Remaining · '+fmt(left(x))+'</p></div>':'';
+ const heading='<div class="mxTitle"><div><small>'+role+' &nbsp; / &nbsp; '+e(user.name)+'</small><h1>'+tabs[state.page]+'</h1><span>'+e(state.area||user.area||user.division)+' · '+staff.length+' consultants · Latest report '+e(latest||'unavailable')+'</span></div><div><button class="mxMobile" data-menu>Menu</button> '+(demo?'<b>Sample data</b>':'<button data-job="refresh">Refresh</button>')+' <button data-present>Presentation</button></div></div>';
+
  function extra(){
  switch(state.page){
+ case 11:return alertBlock+section(alerts[state.alert][0],alerts[state.alert][1].length+' matching consultants',review(alerts[state.alert][1]));
+ case 12:return score(staff);
+ case 13:return historyChart()+section('Monthly results','Latest report in each month. Partial months and changes in coverage can affect comparisons. Amounts in AED.',tableView(['Month','Through','Coverage','Billing','Sales','Sales %','Collection','Collection %'],monthly.map(r=>[label(r.m),e(r.date||'—'),r.n+' / '+staff.length,r.n?(r.full?'Complete':'Partial'):'—',fmt(r.s),pct(r.sp),fmt(r.c),pct(r.cp)])));
+
  case 1:case 2:return financialPage(state.page===2);
  case 3:{
   const list=dated.filter(x=>[x.a.mbc,x.a.cb,x.t.mbc_target,x.t.cb_target].every(finite)),mb=x=>rem(x.t.mbc_target,x.a.mbc),cb=x=>rem(x.t.cb_target,x.a.cb);
@@ -2999,19 +3042,24 @@ function managerBoard(host,data,user,demo=false,initial=''){
  })));
  }
  }
- host.innerHTML='<div class="mgWrap"><div class="mgFlex mgTop"><b><i></i> WÜRTH &nbsp; / &nbsp; SALES PERFORMANCE</b><div>'+(demo?'Sample data · Preview only':'<button data-job="refresh">Refresh</button> <button data-job="logout">Sign out</button>')+'</div></div><div class="mgHero"><div><small>'+ (div?'DIVISION MANAGER':'AREA MANAGER')+' &nbsp; / &nbsp; VIEW ONLY</small><h1>'+e(user.name)+'</h1>'+e(div?(state.area?'Area · '+state.area:areas.length+' areas'):'Division Manager · '+user.division)+' &nbsp; · &nbsp; '+staff.length+' consultants</div>'+select('month','Reporting month',months.map(m=>[m,label(m)]))+'</div>'+
- nav+'<div class="mgFlex mgFilters">'+(div?select('area','Area manager',[['','All areas'],...areas.map(k=>[k,k])]):'<b>Team overview</b>')+'<span>Latest report · '+e(latest||'No uploads')+'</span></div>'+
- (state.page?((month?extra():section('No months available','No reports found.',''))+detail):'<div class="mgCards">'+meter('Sales',ok,x=>x.sales,x=>x.st,x=>x.a.sales_target_mtd)+meter('Collection',ok,x=>x.coll,x=>x.ct,x=>x.a.collection_target_mtd)+'<div class="mgBox mgKpi"><div class="mgFlex"><b>'+glyph('team')+'Team coverage</b><span class="mgTag '+(ok.length===staff.length&&ok.length?'good':'wait')+'">'+pct(ratio(ok.length,staff.length))+' included</span></div><strong>'+ok.length+' / '+staff.length+'</strong>'+bar(ratio(ok.length,staff.length))+'<div class="mgFlex">'+(ok.length-focus.length)+' on pace <span>'+focus.length+' behind</span></div><hr>'+ (staff.length-ok.length)+' to check</div></div>'+
- '<p class="mgNote">Totals include consultants with the latest report and valid sales and collection targets. Pace uses MTD targets. Monthly progress uses full-month targets.</p>'+metrics+rollup+
- '<div class="mgBox mgCoach"><h3>Coaching priorities</h3><p>Gaps to MTD targets · largest collection gaps first</p><div class="mgAreas">'+(cards||(!ok.length?'Waiting for complete reports.':'All included consultants are on pace.'))+'</div></div>'+detail+
- '<div class="mgBox"><div class="mgFlex"><h3>Consultants · '+visible.length+'</h3><div class="mgFlex">'+select('status','Show',[['','Everyone'],['behind','Behind pace'],['good','On pace'],['missing','Check reports']])+select('sort','Sort by',[['risk','Needs attention'],['collection','Collection pace'],['sales','Sales pace'],['name','Name']])+'</div></div><p>Choose a name for daily requirements. Amounts in AED. MBC, CB and lines show actual / target.</p><div class="mgScroll"><table><thead><tr><th>Consultant</th><th>Status</th><th>Sales</th><th>Collection</th><th>MBC</th><th>CB</th><th>Lines/day</th><th>Report</th></tr></thead><tbody>'+table+'</tbody></table>'+(table?'':'<p>No matching consultants.</p>')+'</div></div>')+'</div>';
+ host.innerHTML='<div class="mxLayout">'+menu+'<div class="mgWrap">'+heading+filters+
+ (state.page?((month?extra():section('No months available','No reports found.',''))+profile):'<div class="mgCards">'+meter('Sales',ok,x=>x.sales,x=>x.st,x=>x.a.sales_target_mtd)+meter('Collection',ok,x=>x.coll,x=>x.ct,x=>x.a.collection_target_mtd)+'<div class="mgBox mgKpi"><div class="mgFlex"><b>'+glyph('team')+'Team coverage</b><span class="mgTag '+(ok.length===staff.length&&ok.length?'good':'wait')+'">'+pct(ratio(ok.length,staff.length))+' included</span></div><strong>'+ok.length+' / '+staff.length+'</strong>'+bar(ratio(ok.length,staff.length))+'<div class="mgFlex">'+(ok.length-focus.length)+' on pace <span>'+focus.length+' behind</span></div><hr>'+ (staff.length-ok.length)+' to check</div></div>'+
+ '<p class="mgNote">Totals include consultants with the latest report and valid sales and collection targets. Pace uses MTD targets. Monthly progress uses full-month targets.</p>'+metrics+alertBlock+historyChart()+rollup+
+ '<div class="mgBox mgCoach"><h3>Coaching priorities</h3><p>Gaps to MTD targets · largest collection gaps first</p><div class="mgAreas">'+(cards||(!ok.length?'Waiting for complete reports.':'All included consultants are on pace.'))+'</div></div>'+profile+
+ '<div class="mgBox"><div class="mgFlex"><h3>Consultants · '+visible.length+'</h3><div class="mgFlex">'+select('status','Show',[['','Everyone'],['behind','Behind pace'],['good','On pace'],['missing','Check reports']])+select('sort','Sort by',[['risk','Needs attention'],['collection','Collection pace'],['sales','Sales pace'],['name','Name']])+'</div></div><p>Choose a name for daily requirements. Amounts in AED. MBC, CB and lines show actual / target.</p><div class="mgScroll"><table><thead><tr><th>Consultant</th><th>Status</th><th>Sales</th><th>Collection</th><th>MBC</th><th>CB</th><th>Lines/day</th><th>Report</th></tr></thead><tbody>'+table+'</tbody></table>'+(table?'':'<p>No matching consultants.</p>')+'</div></div>')+'</div></div>';
  }
- host.onchange=ev=>{const k=ev.target.dataset.filter;if(!k)return;state[k]=ev.target.value;state.detail='';fetchDays();draw()};
+ host.oninput=ev=>{if(!ev.target.hasAttribute('data-find'))return;const term=ev.target.value.trim().toLowerCase();host.querySelectorAll('.mxLinks details').forEach(d=>{d.open=true;let any=false;d.querySelectorAll('button').forEach(b=>{b.hidden=!b.textContent.toLowerCase().includes(term);any||=!b.hidden});d.hidden=!any})};
+ host.onchange=ev=>{const k=ev.target.dataset.filter;if(!k)return;if(k==='area')state.unit='';if(['area','unit'].includes(k))state.who='';state[k]=ev.target.value;state.detail='';fetchDays();draw()};
  const listener=host.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;
- if(b.dataset.page!=null){state.page=Number(b.dataset.page);state.detail='';fetchDays();draw();return}
+ const top=()=>{host.scrollTop=0;host.closest?.('#mgHost')?.scrollTo(0,0)};
+ if(b.hasAttribute('data-menu')){host.classList.toggle('mxOpen');top();return}
+ if(b.hasAttribute('data-present')){host.classList.toggle('mxPresent');host.classList.remove('mxOpen');return}
+ if(b.hasAttribute('data-reset')){Object.assign(state,{area:'',unit:'',who:'',detail:'',sort:'risk',status:''});draw();return}
+ if(b.dataset.alert!=null){state.page=11;state.alert=+b.dataset.alert;state.detail='';draw();top();return}
+ if(b.dataset.page!=null){host.classList?.remove('mxOpen');top();state.page=Number(b.dataset.page);state.detail='';fetchDays();draw();return}
  if(b.dataset.job==='logout')return signOut();
  if(b.dataset.job==='refresh'){sess.ym=state.month;return refreshTables(true)}
- if(b.hasAttribute('data-team')){state.area=b.dataset.team;state.page=0;state.detail='';draw();host.scrollTop=0;host.closest?.('#mgHost')?.scrollTo(0,0)}
+ if(b.hasAttribute('data-team')){state.area=b.dataset.team;state.who='';state.unit='';state.page=0;state.detail='';draw();host.scrollTop=0;host.closest?.('#mgHost')?.scrollTo(0,0)}
  if(b.hasAttribute('data-who')){state.detail=b.dataset.who;draw();host.querySelector('#mgDetail')?.scrollIntoView({block:'center'})}
  };
  draw();
