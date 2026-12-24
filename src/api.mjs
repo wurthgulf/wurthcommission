@@ -14,9 +14,10 @@ const rows=async(db,sql,args=[])=>Array.from((await q(db,sql,args)).rows,r=>({..
 const first=async(...args)=>(await rows(...args))[0];
 function exactVersion(a,other){return Number(a.rev)+'/'+Number(other)}
 async function ensureLogins(tx){
+ await q(tx,'CREATE TABLE IF NOT EXISTS admin_report_links (person TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, master TEXT UNIQUE NOT NULL REFERENCES sales_master(id))');
  await q(tx,'CREATE TABLE IF NOT EXISTS employee_logins (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, employee_no TEXT UNIQUE NOT NULL COLLATE NOCASE)');
 }
-function publicUser(r){return {id:r.id,username:r.username,name:r.name,role:r.role,empId:r.wn||'',employeeNo:r.employee_no||'',active:!!r.active,team:r.team,division:r.division,plan:r.plan_group,joined:r.joined,left:r.left_on}}
+function publicUser(r){return {id:r.id,username:r.username,name:r.name,role:r.role,pendingPassword:!!r.pending,reservedMaster:r.parked||'',empId:r.wn||'',employeeNo:r.employee_no||'',active:!!r.active,team:r.team,division:r.division,plan:r.plan_group,joined:r.joined,left:r.left_on}}
 function masterRow(r){return {id:r.id,name:r.name,unit:r.sales_unit,area:r.area_manager,divisionManager:r.division_manager}}
 const one=(o,k)=>o&&Object.hasOwn(o,k)?{[k]:o[k]}:{};
 const mine=(a,key,id,common=false)=>(Array.isArray(a)?a:[]).filter(x=>x?.[key]===id||(common&&!x?.[key]));
@@ -110,11 +111,30 @@ async function load(tx,u,a){
  const suffix=admin?'':' WHERE wn=?',args=admin?[]:[u.wn];
  // Never include hashes, tokens, other consultants' records or master information for a sales login.
  await ensureLogins(tx);
- state.users=(await rows(tx,'SELECT id,(SELECT employee_no FROM employee_logins WHERE user_id=users.id) AS employee_no,username,name,role,wn,active,team,division,plan_group,joined,left_on FROM users'+(admin?'':' WHERE id=?')+' ORDER BY username',admin?[]:[u.id])).map(publicUser);
+ state.users=(await rows(tx,'SELECT id,(verifier=\'pending\') AS pending,(SELECT master FROM admin_report_links WHERE person=users.id) AS parked,(SELECT employee_no FROM employee_logins WHERE user_id=users.id) AS employee_no,username,name,role,wn,active,team,division,plan_group,joined,left_on FROM users'+(admin?'':' WHERE id=?')+' ORDER BY username',admin?[]:[u.id])).map(publicUser);
  const master=await rows(tx,'SELECT id,name,sales_unit,area_manager,division_manager FROM sales_master'+(admin?'':' WHERE id=?'),args);
  state.master=Object.fromEntries(master.map(r=>[r.id,masterRow(r)]));
  return {version:exactVersion(a,admin?a.inbox_rev:p?.rev||0),uid:u.id,plan:parse(a.plan),state,
   matrix:await rows(tx,'SELECT '+matrixCols.join(',')+' FROM commission_matrix'),targets:await rows(tx,'SELECT '+targetCols.join(',')+' FROM monthly_targets'+suffix,args),daily:await rows(tx,'SELECT '+dailyCols.join(',')+' FROM daily_figures'+suffix,args)};
+}
+async function provision(tx,masters,ids){
+ if(!Array.isArray(ids))err('Invalid Sales Master list');
+ await ensureLogins(tx);
+ const current=await rows(tx,'SELECT username,wn FROM users'),taken=new Set(current.map(x=>x.username.toLowerCase())),linked=new Set(current.map(x=>x.wn));
+ for(const e of await rows(tx,'SELECT employee_no FROM employee_logins'))taken.add(e.employee_no.toLowerCase());
+ for(const e of await rows(tx,'SELECT master FROM admin_report_links'))linked.add(e.master);
+ const fresh=[];
+ for(const key of new Set(ids)){
+  const m=masters.get(key);if(!m)err('Unknown Sales Master row');
+  if(linked.has(key))continue;
+  let base=m.name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'.').replace(/^\.+|\.+$/g,'').slice(0,65);
+  if(!username(base)||/^wn[0-9]+$/.test(base))base='consultant';
+  let login=base,n=2;while(taken.has(login))login=base+'.'+n++;
+  taken.add(login);fresh.push({id:crypto.randomUUID(),login,name:m.name,wn:key,team:m.area_manager,division:m.division_manager});
+ }
+ for(let j=0;j<fresh.length;j+=250)await q(tx,`INSERT INTO users(id,username,name,role,wn,active,verifier,team,division)
+ SELECT json_extract(value,'$.id'),json_extract(value,'$.login'),json_extract(value,'$.name'),'sales',json_extract(value,'$.wn'),0,'pending',json_extract(value,'$.team'),json_extract(value,'$.division') FROM json_each(?)`,[JSON.stringify(fresh.slice(j,j+250))]);
+ return fresh.length;
 }
 async function addMasters(tx,input){
  if(!obj(input))err('Invalid Sales Master');
@@ -137,6 +157,7 @@ async function save(tx,u,a,expected,p){
   if(!obj(p.app)||!obj(p.app.settings))err('Missing settings');
   const app={...p.app};await addMasters(tx,app.master||{});delete app.master;delete app.users;delete app.targets;delete app.daily;delete app.matrices;
   const masters=new Map((await rows(tx,'SELECT * FROM sales_master')).map(r=>[r.id,r]));
+  const created=p.provision?await provision(tx,masters,p.provision):0;
   if(p.matrix!==undefined){if(!Array.isArray(p.matrix)||!p.matrix.length)err('Keep at least one matrix');p.matrix.forEach(checkMatrix);await replaceTable(tx,'commission_matrix',matrixCols,p.matrix);}
   if(p.targets!==undefined){if(!Array.isArray(p.targets))err('Invalid monthly target snapshot');p.targets.forEach(r=>checkReport(r,'targets',masters));await replaceTable(tx,'monthly_targets',targetCols,p.targets);}
   if(p.daily!==undefined){if(!Array.isArray(p.daily))err('Invalid daily snapshot');p.daily.forEach(r=>checkReport(r,'daily',masters));await replaceTable(tx,'daily_figures',dailyCols,p.daily);}
@@ -146,7 +167,7 @@ async function save(tx,u,a,expected,p){
   }
   // Keep all master rows on server; no client can remove or rewrite an existing master by omitting it.
   await q(tx,'UPDATE shared SET app=?, rev=rev+1 WHERE singleton=1',[JSON.stringify(app)]);
-  return {version:exactVersion({rev:Number(a.rev)+1},a.inbox_rev)};
+  return {created,version:exactVersion({rev:Number(a.rev)+1},a.inbox_rev)};
  }
  if(['app','matrix','targets','daily','master','users','matrices','patches'].some(k=>Object.hasOwn(p,k)))err('Administrator access required',403);
  const personal={};for(const k of ['goals','goalNames','todo','notes','called','commit','seen'])if(obj(p[k]))personal[k]=p[k];
@@ -173,20 +194,29 @@ async function account(tx,u,a,expected,p){
  let target=action==='create'?null:await first(tx,'SELECT * FROM users WHERE id=?',[p.id]);
  if(action!=='create'&&!target)err('User does not exist');if(target?.id===u.id&&!['edit','reset'].includes(action))err('Cannot change your own access');
  let login=clean(p.username).toLowerCase(),name=clean(p.name),wn=clean(p.wn).toUpperCase(),kind=target?.role||p.role,verifier;
- const id=action==='create'?crypto.randomUUID():target.id;
+ let id=action==='create'?crypto.randomUUID():target.id,claim=null;
+ if(target?.verifier==='pending'&&['activate','assign'].includes(action))err('Set a password first.');
+ const nextRole=action==='edit'?(p.role||kind):kind;
+ if(!['sales','admin'].includes(nextRole))err('Unknown role');
+ const changing=nextRole!==kind;
+ if(changing&&target.id===u.id)err('You cannot change your own role.');
+ if(changing&&nextRole==='admin'&&p.confirmAdmin!==true)err('Confirm administrator access.');
+ const parked=async key=>first(tx,'SELECT person FROM admin_report_links WHERE master=?',[key]);
  const supplied=Object.hasOwn(p,'employeeNo')&&['create','edit'].includes(action);
  const number=supplied?String(p.employeeNo??'').trim().toUpperCase():'';
- if(kind==='sales'&&(action==='create'||supplied)&&!/^WN[0-9]{8}$/.test(number))err('Use WN followed by exactly eight digits.');
+ if(number&&!/^WN[0-9]{8}$/.test(number))err('Use WN followed by exactly eight digits.');
  if(action==='edit'&&number&&login===target.username){
   const prior=await first(tx,'SELECT employee_no FROM employee_logins WHERE user_id=?',[id]);
   if(login===prior?.employee_no?.toLowerCase()||login===target.wn?.toLowerCase())login=number.toLowerCase();
  }
  if(number&&/^wn[0-9]{8}$/.test(login)&&login!==number.toLowerCase())err('A WN used as username must match the employee WN.');
  if(bulk){
-  if(kind!=='sales'||!number||!name||!clean(p.unit))err('Name, Sales Unit and WN Number are required.');
+  if(kind!=='sales'||!name||!clean(p.unit))err('Name and Sales Unit are required.');
   const match=await first(tx,'SELECT id FROM sales_master WHERE identity_key=?',[masterKey(name,p.unit)]);
   if(!match)err('Name and Sales Unit not found in Sales Master.');
   wn=match.id;
+  claim=await first(tx,"SELECT id,username FROM users WHERE wn=? AND role='sales' AND verifier='pending' AND active=0",[wn]);
+  if(claim){id=claim.id;if(!login&&!number)login=claim.username;}
  }
  if(number){
   if(kind!=='sales'||! /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/.test(number)||employeeId(number.toUpperCase())||!username(number.toLowerCase()))err('Invalid WN Number');
@@ -201,19 +231,34 @@ async function account(tx,u,a,expected,p){
   }else if(kind!=='admin'||wn||action==='assign')err('Administrators have no employee ID.');
  }
  if(action==='create'||action==='edit'){
-  if(action==='create'&&!login)login=wn.toLowerCase();
+  if(action==='create'&&!login)err('Enter a username when WN is blank.');
   if(!username(login)||!name||name.length>160)err('Check username and full name.');
  }
  const collision=async(login,wn,ignore)=>await first(tx,'SELECT id FROM users WHERE id<>? AND (username=? COLLATE NOCASE OR wn=? COLLATE NOCASE OR (? IS NOT NULL AND username=? COLLATE NOCASE) OR wn=? COLLATE NOCASE)',[ignore||'',login,wn,wn,wn,login]);
  if(action==='create'){
-  if(await collision(login,wn||null,null))err('Username or employee ID already in use');
-  await q(tx,'INSERT INTO users(id,username,name,role,wn,verifier) VALUES(?,?,?,?,?,?)',[id,login,name,kind,wn||null,verifier]);
+  if(wn&&await parked(wn))err('Already linked to an administrator.');
+  if(await collision(login,wn||null,claim?.id))err('Username or employee ID already in use');
+  if(claim)await q(tx,'UPDATE users SET username=?,verifier=?,active=1,failures=0,blocked_until=0 WHERE id=?',[login,verifier,id]);
+  else await q(tx,'INSERT INTO users(id,username,name,role,wn,verifier) VALUES(?,?,?,?,?,?)',[id,login,name,kind,wn||null,verifier]);
  }else if(action==='edit'){
   if(await collision(login,target.wn,target.id))err('Username or employee ID already in use');
   if((p.joined&&!date(p.joined))||(p.left&&!date(p.left))||(p.joined&&p.left&&p.left<p.joined))err('Invalid employment dates');
   await q(tx,'UPDATE users SET username=?,name=?,team=?,division=?,plan_group=?,joined=?,left_on=?,verifier=coalesce(?,verifier),failures=CASE WHEN ? IS NULL THEN failures ELSE 0 END,blocked_until=CASE WHEN ? IS NULL THEN blocked_until ELSE 0 END WHERE id=?',[login,name,clean(p.team),clean(p.division),clean(p.plan),p.joined||'',p.left||'',verifier||null,verifier||null,verifier||null,target.id]);
-  if(verifier)await revoke(tx,target.id,'Profile changed');
+  if(changing){
+   if(nextRole==='admin'){
+    await q(tx,'INSERT INTO admin_report_links(person,master) VALUES(?,?)',[id,target.wn]);
+    await q(tx,"UPDATE users SET role='admin',wn=NULL WHERE id=?",[id]);
+   }else{
+    const prior=await first(tx,'SELECT master FROM admin_report_links WHERE person=?',[id]);
+    const key=prior?.master||clean(p.reportLink).toUpperCase();
+    if(!employeeId(key)||!await first(tx,'SELECT id FROM sales_master WHERE id=?',[key])||await collision(login,key,id)||(!prior&&await parked(key)))err('Select an available Sales Master record.');
+    await q(tx,"UPDATE users SET role='sales',wn=? WHERE id=?",[key,id]);
+    await q(tx,'DELETE FROM admin_report_links WHERE person=?',[id]);
+   }
+  }
+  if(verifier||changing)await revoke(tx,target.id,'Profile changed');
  }else if(action==='assign'){
+  if(await parked(wn))err('Already linked to an administrator.');
   if(wn===target.wn)err('Employee ID is already assigned.');
   login=target.username===target.wn?.toLowerCase()?wn.toLowerCase():target.username;
   if(await collision(login,wn,target.id))err('Employee ID or username already used');
@@ -223,9 +268,13 @@ async function account(tx,u,a,expected,p){
  }else{
   await q(tx,'UPDATE users SET active=? WHERE id=?',[Number(action==='activate'),target.id]);if(action==='deactivate')await revoke(tx,target.id,'Deactivated');
  }
+ if(target?.verifier==='pending'&&verifier)await q(tx,'UPDATE users SET active=1 WHERE id=?',[id]);
  if(supplied&&kind==='sales'){
   const prior=await first(tx,'SELECT employee_no FROM employee_logins WHERE user_id=?',[id]);
-  if(prior&&!number)err('Enter the employee WN Number.');
+  if(prior&&!number){
+   if(login===prior.employee_no.toLowerCase())err('Choose a username before removing the WN.');
+   await q(tx,'DELETE FROM employee_logins WHERE user_id=?',[id]);await revoke(tx,id,'WN removed');
+  }
   if(number&&number!==prior?.employee_no){
    await q(tx,'INSERT INTO employee_logins(user_id,employee_no) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET employee_no=excluded.employee_no',[id,number]);
    if(action==='edit')await revoke(tx,id,'WN updated');
