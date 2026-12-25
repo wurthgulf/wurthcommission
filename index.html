@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-YGQ0HZHv9MpzGIJwqfyhC379BE4Ta7Sl5/isXi6LgoY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-P4w0nPzoeepxLo2ozak/1qJ2twenNKUCLFewseMB5AM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -1234,6 +1234,30 @@ body .brief8[data-brief8] p{font-size:15px;line-height:1.55;margin:7px 0 0}
 .rc .rcGrid .rcTile .band16 .na17{min-height:124px}
 .rc .rcGrid .rcTile:has(.month16[data-tone=red]){--accent19:#b2182e;--wash19:#ffe4e8}
 #mgHost nav button{cursor:pointer}
+.rc .rcGrid{gap:12px}
+.rc .rcGrid .rcTile:has(.band16){padding:13px}
+.rc .rcGrid .rcTile .rcBig{font-size:27px;margin:5px 0 0}
+.rc .rcGrid .rcTile .rcFoot{padding:8px 11px}
+.rc .rcGrid .rcTile .rcDetail{margin:6px 0}
+.rc .rcGrid .rcTile .rcGap{font-size:18px;margin:2px 0}
+.rc .rcGrid .rcTile .rcTip{margin-top:2px}
+.rc .rcGrid .rcTile .duo16{gap:10px}
+body .band16:has(.meter17){padding:6px 9px;border-radius:10px}
+body .band16 .meter17{margin:5px 4px 3px;height:calc(43px + var(--rows)*14px + var(--lanes)*24px)}
+body .band16 .flag17{top:0;line-height:15px;padding:1px 6px}
+body .band16 .pointer17{top:17px;border-top-width:7px}
+body .band16 .track17{top:24px;height:11px}
+body .band16 .tick18{top:calc(37px + var(--row)*14px);line-height:13px}
+body .band16 .under18{top:calc(43px + var(--rows)*14px + var(--lane)*24px)}
+body .band16 .under18 span{padding:1px 4px;line-height:13px}
+body .band16 .values17{gap:1px 5px}
+@media(max-width:600px){.rc .rcGrid .rcTile:has(.band16){padding:9px}.rc .rcGrid{gap:9px}}
+body .band16 .meter17 .values17{position:absolute;left:0;width:max-content;max-width:100%;min-height:0;margin:0!important;display:flex;flex-flow:row nowrap;gap:12px;line-height:16px;font-size:12px;font-weight:500}
+body .band16 .meter17 .values17.stack21{flex-direction:column;gap:1px;align-items:stretch}
+body .band16 .meter17 .values17 span{display:flex;width:auto;gap:4px;justify-content:space-between;white-space:nowrap}
+body .band16 .meter17 .values17 b{font-size:12px}
+body .band16 .meter17 .stack21 span{white-space:normal}
+body .band16 .meter17{margin-bottom:0}
 </style><div id="modal-root"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <!-- xlsx-js-style 1.2.0
@@ -3179,7 +3203,34 @@ function position19(){
  for(const group of groups.values())for(const m of group.meters){
   m.style.setProperty('--rows',group.rows);m.style.setProperty('--lanes',group.lanes)
  }
- for(const selector of ['.rcTile .rcTitle','.band16 .title17','.band16 .values17','.rcTile .rcFoot']){
+ for(const group of groups.values()){
+  let height=0;
+  for(const m of group.meters){
+   const v=m.closest('.band16').querySelector('.values17');if(!v)continue;
+   if(v.parentNode!==m)m.append(v);
+   v.style.cssText='';v.classList.remove('stack21');
+   const box=m.getBoundingClientRect(),base=43+14*group.rows;
+   const obstacles=[...m.querySelectorAll('.under18 span,.tick18')].map(e=>e.getBoundingClientRect());
+   for(const f of m.querySelectorAll('.under18')){
+    const r=f.getBoundingClientRect(),x=r.left+r.width*parseFloat(f.style.getPropertyValue('--px'))/100;
+    obstacles.push({left:x-5,top:r.top-5,bottom:r.top})
+   }
+   let y=base;
+   const fits=()=>obstacles.every(r=>r.left>=box.left+v.offsetWidth+5||r.bottom<=box.top+y-2||r.top>=box.top+y+v.offsetHeight+2);
+   if(!fits()){
+    v.classList.add('stack21');
+    y=base-5;
+    if(!fits()){
+     v.classList.remove('stack21');y=base+group.lanes*24;
+     if(v.scrollWidth>m.clientWidth)v.classList.add('stack21')
+    }
+   }
+   v.style.top=y+'px';
+   height=Math.max(height,y+v.offsetHeight+2,base+group.lanes*24-4)
+  }
+  if(height)for(const m of group.meters)m.style.height=height+'px'
+ }
+ for(const selector of ['.rcTile .rcTitle','.band16 .title17','.rcTile .rcFoot']){
   const byRow=new Map(),nodes=[...document.querySelectorAll(selector)];
   nodes.forEach(n=>n.style.removeProperty('--min19'));
   for(const n of nodes){
