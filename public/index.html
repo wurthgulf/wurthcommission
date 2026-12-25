@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-P4w0nPzoeepxLo2ozak/1qJ2twenNKUCLFewseMB5AM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-afUbP1QKlT61aQRSL4nYX1nIu1sPqi9HHQ6Q9iltVvg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -1258,6 +1258,39 @@ body .band16 .meter17 .values17 span{display:flex;width:auto;gap:4px;justify-con
 body .band16 .meter17 .values17 b{font-size:12px}
 body .band16 .meter17 .stack21 span{white-space:normal}
 body .band16 .meter17{margin-bottom:0}
+</style><style>/* Reflective card surfaces with achievement-based highlights. */
+.rc .rcGrid .rcTile:has(.month16),#mgHost .mgWrap .mgCards>:is(.mgKpi,.mMini):has(.month16){
+ --gloss24:color-mix(in srgb,var(--accent19) 13%,white);
+ background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--accent19) 22%,transparent),transparent 65%),linear-gradient(148deg,#ffffffb3 0%,#ffffff25 36%,transparent 36.3%),linear-gradient(155deg,var(--wash19),#fff 52%,#f7f9fc 82%,var(--wash19) 155%)!important;
+ border:1px solid color-mix(in srgb,var(--accent19) 25%,#ecf0f4)!important;
+ border-top:3px solid var(--accent19)!important;border-radius:18px;
+ box-shadow:inset 0 1px 1px #fff,inset 0 -1px 2px #172b4110,0 5px 12px #182d4312,0 2px 3px #172c420a!important;
+}
+.rc .rcGrid .rcTile .rcTitle svg{background:linear-gradient(145deg,#ffffff61,transparent 50%),linear-gradient(150deg,var(--accent19),color-mix(in srgb,var(--accent19) 75%,#15263d))!important;border:1px solid #ffffffb0;color:white!important;box-shadow:inset 0 1px 2px #ffffff80,inset 0 -2px 3px #0003,0 3px 8px color-mix(in srgb,var(--accent19) 30%,transparent);border-radius:11px;width:34px;height:34px}
+.rc .rcGrid .rcTile .rcTitle>strong{font-weight:750;letter-spacing:-.015em}
+.rc .rcGrid .rcTile:has(.month16) .rcBadge{background:linear-gradient(#fff,var(--gloss24))!important;box-shadow:inset 0 1px white,0 2px 3px #182d430b;border:1px solid color-mix(in srgb,var(--accent19) 16%,white);padding:3px 8px}
+.rc .rcGrid .rcTile .rcBig{font-size:clamp(24px,2.3vw,30px);text-shadow:0 1px 0 #fff;letter-spacing:-.045em}
+body .band16{background:linear-gradient(155deg,#fff 0%,#f9fbfd 42%,#edf2f8 158%);border-color:#dce3ed;box-shadow:inset 0 1px white,0 2px 5px #2236500b}
+body .band16 .gap17{background:linear-gradient(#ffffff73,transparent 70%),var(--bg17);box-shadow:inset 0 1px #fff,0 1px 3px #21354c0d;font-weight:700}
+body .band16 .track17:after{background:linear-gradient(#ffffff9b,#ffffff22 40%,#ffffff08 49%,#00000010 52%,#00000030);box-shadow:inset 0 1px 2px #0002,inset 0 -1px 1px #0002,0 1px 1px #fff}
+body .band16 .flag17{background:linear-gradient(#ffffff37,transparent 50%,#0000001a),var(--marker18);box-shadow:inset 0 1px #ffffff80,0 2px 4px #20334b35}
+.rc .rcGrid .rcTile .rcFoot{background:linear-gradient(155deg,#ffffff83,transparent 62%),var(--wash19)!important;border:1px solid color-mix(in srgb,var(--accent19) 15%,white);border-left:3px solid var(--accent19);border-radius:11px;box-shadow:inset 0 1px #fff,0 2px 4px #20354a09;padding:7px 10px}
+.rc .rcGrid .rcTile .rcDetail{margin:5px 0;gap:6px}
+.rc .rcGrid .rcTile .rcFoot .rcTip{font-size:12px;line-height:1.4;margin-top:3px}
+.rcFootTop24{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.rcFootMain24{min-width:0}
+.rcFootMain24 .rcKey,.rcNeed24 .rcKey{font-size:10px;letter-spacing:.065em;line-height:1.3;margin:0 0 2px}
+.rcNeed24{flex:0 1 auto;text-align:right;padding-left:8px;border-left:1px solid color-mix(in srgb,var(--accent19) 27%,white);min-width:0}
+.rcNeed24 strong{font-size:16px;line-height:1.25;color:var(--accent19)}
+.rc .rcTile .rcGap{line-height:1.25}
+@media(max-width:410px){.rcNeed24 strong{font-size:15px}.rc .rcGrid .rcTile .rcFoot{padding:7px 8px}}
+.rc.xnight .rcGrid .rcTile:has(.month16){background:linear-gradient(150deg,color-mix(in srgb,var(--accent19) 25%,#243045),#1d2634 65%,#161d2a)!important;border-color:#40506a!important;border-top-color:var(--accent19)!important;box-shadow:inset 0 1px #ffffff18,0 5px 12px #0003!important}
+.rc.xnight .rcTile .rcBig{text-shadow:none}
+.rc.xnight .rcTile .band16{background:linear-gradient(155deg,#283548,#1d2737)!important;border-color:#40506a;box-shadow:inset 0 1px #ffffff12}
+.rc.xnight .rcTile .band16 .gap17,.rc.xnight .rcTile .band16 .under18 span{background:#33435b!important;color:#fff!important;border-color:#506079}
+.rc.xnight .rcGrid .rcTile .rcFoot{background:linear-gradient(150deg,#ffffff0d,#ffffff02),#283448!important;border-color:#465571;border-left-color:var(--accent19);box-shadow:inset 0 1px #ffffff15}
+.rc.xnight .rcGrid .rcTile .rcFoot .rcTip{color:#e5edf9!important}
+.rc.xnight .rcGrid .rcTile:has(.month16) .rcBadge{background:#29364a!important;color:white!important;border-color:#49576d}
 </style><div id="modal-root"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <!-- xlsx-js-style 1.2.0
@@ -3195,7 +3228,7 @@ function position19(){
   for(const t of meter.querySelectorAll('.tick18')){
    t.style.setProperty('--row',put(t,parseFloat(t.style.getPropertyValue('--px')),ticks))
   }
-  for(const f of meter.querySelectorAll('.under18')){
+  for(const f of [...meter.querySelectorAll('.under18')].sort((a,b)=>parseFloat(a.style.getPropertyValue('--px'))-parseFloat(b.style.getPropertyValue('--px')))){
    f.style.setProperty('--lane',put(f.querySelector('span'),parseFloat(f.style.getPropertyValue('--px')),flags))
   }
   group.rows=Math.max(group.rows,ticks.length);group.lanes=Math.max(group.lanes,flags.length);group.meters.push(meter)
@@ -3355,11 +3388,9 @@ function managerBoard(host,data,user,demo=false,initial=''){
   const extract=f=>rows.length?sum(rows,f)/(average?rows.length:1):null;
   const v=extract(x=>x.a[key]),g=extract(x=>x.t[goal]),hit=rows.filter(x=>x.a[key]>=x.t[goal]).length;
   const kind=average?'lines':key==='cb'?'CB':'buyers';
-  const eligible=rows.every(x=>x.a.billing_day>0&&x.t.total_billing_days>=x.a.billing_day);
-  const pace=average?g:eligible?sum(rows,x=>Math.ceil(x.t[goal]*x.a.billing_day/x.t.total_billing_days-1e-8)):null;
-  return '<div class="mMini">'+glyph(key)+'<b>'+name+'</b><div class="mgValue">'+fmt(v)+' <span>/ '+fmt(g)+'</span></div><small>'+hit+' of '+rows.length+' at monthly target</small><div class="pair17">'+band16('Monthly target',v,g,kind)+band16(average?'MTD daily average':'MTD target · est.',v,pace,kind,true)+'</div></div>';
+  return '<div class="mMini">'+glyph(key)+'<b>'+name+'</b><div class="mgValue">'+fmt(v)+' <span>/ '+fmt(g)+'</span></div><small>'+hit+' of '+rows.length+' at monthly target</small><div class="pair17">'+band16('Monthly target',v,g,kind)+'</div></div>';
  };
- const metrics='<div class="mgBox mgMetrics"><div class="mgCards">'+cohort('MBC · buying customers','mbc','mbc_target')+cohort('CB · net balance','cb','cb_target')+cohort('Lines per day · team mean','avg_lines','lines_target',true)+'</div><p style="margin:12px 0 0">MBC adds consultant counts and may count shared customers twice. Estimated MTD customer targets use each consultant’s completed billing days, rounded up. Lines use the mean of consultant averages against the same daily goal.</p></div>';
+ const metrics='<div class="mgBox mgMetrics"><div class="mgCards">'+cohort('MBC · buying customers','mbc','mbc_target')+cohort('CB · net balance','cb','cb_target')+cohort('Lines per day · team mean','avg_lines','lines_target',true)+'</div><p style="margin:12px 0 0">MBC adds consultant counts and may count shared customers twice. Lines use the mean of consultant averages against the same daily goal.</p></div>';
  const focus=ok.filter(x=>x.behind).sort((a,b)=>(b.a.collection_target_mtd-b.coll)-(a.a.collection_target_mtd-a.coll));
  const cards=focus.slice(0,3).map((x,j)=>'<button data-who="'+e(x.id)+'"><b><i class="mgRank">0'+(j+1)+'</i>'+e(x.name)+'</b><span>'+[x.cp<100?'Collect '+money(x.a.collection_target_mtd-x.coll):'',x.sp<100?'Sell '+money(x.a.sales_target_mtd-x.sales):''].filter(Boolean).join(' · ')+'</span></button>').join('');
  const visible=staff.filter(x=>!state.status||(state.status==='behind'?x.behind:state.status==='missing'?!x.valid:x.valid&&!x.behind)).sort((a,b)=>state.sort==='name'?a.name.localeCompare(b.name):state.sort==='sales'?(a.sp??Infinity)-(b.sp??Infinity):state.sort==='collection'?(a.cp??Infinity)-(b.cp??Infinity):Number(b.behind)-Number(a.behind)||Math.min(a.sp??Infinity,a.cp??Infinity)-Math.min(b.sp??Infinity,b.cp??Infinity));
@@ -5669,11 +5700,10 @@ function legacyRec(ym,id,p){
  'M3 6h18v13H3zM3 10h18M7 15h4',
  'M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 21v-2a7 5 0 0 1 14 0v2M19 6v6m-3-3h6',
  'M4 19V13M11 19V5M18 19V9M2 21h20'];
- const prorate16=g=>Number.isFinite(g)&&g>=0&&w.total>0&&w.elapsed>0&&w.elapsed<=w.total?Math.ceil(g*w.elapsed/w.total-1e-8):null;
  let tile=0;
- const card=(color,title,badge,value,desc,progress,details,key,gap,tip)=>{
+ const card=(color,title,badge,value,desc,progress,details,key,gap,tip,extra='')=>{
  const j=tile++,tone=/achieved|Great|Outstanding|Growing|Goal/.test(badge)?'good':/attention|Recover/.test(badge)?'warn':'';
- return '<section class="rcTile" style="--rc:'+color+';--tint:'+['#fff1f2','#fff7e4','#fff2e9','#e6f7f4'][j]+'"><div class="rcTitle"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[j]+'"/></svg><strong>'+title+'</strong><span class="rcBadge '+tone+'">'+badge+'</span></div><div class="rcBig">'+value+'</div>'+desc+'<div class="rcDetail">'+details+'</div><div class="rcFoot"><div class="rcKey">'+key+'</div><strong class="rcGap">'+gap+'</strong><div class="rcTip">'+tip+'</div></div></section>';
+ return '<section class="rcTile" style="--rc:'+color+';--tint:'+['#fff1f2','#fff7e4','#fff2e9','#e6f7f4'][j]+'"><div class="rcTitle"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[j]+'"/></svg><strong>'+title+'</strong><span class="rcBadge '+tone+'">'+badge+'</span></div><div class="rcBig">'+value+'</div>'+desc+'<div class="rcDetail">'+details+'</div><div class="rcFoot"><div class="rcFootTop24"><div class="rcFootMain24"><div class="rcKey">'+key+'</div><strong class="rcGap">'+gap+'</strong></div>'+extra+'</div><div class="rcTip">'+tip+'</div></div></section>';
  };
  const actions=[],add=(name,text,priority)=>actions.push({name,text,priority});
  const next=(tiers,x,target)=>[...tiers,...(target>0?[{min:target}]:[])].filter(b=>b.min!=null&&(b.min>x+1e-9||b.incl===false&&Math.abs(b.min-x)<1e-9)).sort((a,b)=>a.min-b.min)[0];
@@ -5743,8 +5773,9 @@ function legacyRec(ym,id,p){
  }
  const [forecastPanel,trendPanel]=outlook();
  const cards=part('sales',financial(true))+part('collection',financial(false))+
- part('customers',card('#e47b25','Customer development',i.cb>0?'Growing':i.cb<0?'Recover customers':'Steady',sign(i.cb)+' CB','Customer balance',cb>0?100*i.cb/cb:i.cb>=0?100:0,'<div class="duo16">'+band16('Monthly CB',i.cb,t.cb,'CB',false,'',null,cb)+band16('Monthly buyers',i.mbc,t.mbc,'buyers',false,'',null,mb)+band16('MTD CB · est.',i.cb,prorate16(t.cb),'CB',true)+band16('MTD buyers · est.',i.mbc,prorate16(t.mbc),'buyers',true)+'</div>','Next CB milestone',cb!=null?sign(cb):'Reached',active?customer:''))+
- part('lines',card('#009683','Lines per day',line?'Keep pushing':'Goal reached',num(i.lines)+' lines/day','Average per billing day',line?100*i.lines/line:100,band16('Monthly average target',i.lines,t.lines,'lines',false,'',null,line)+band16('MTD daily average',i.lines,t.lines,'lines',true)+row('Next milestone',line!=null?num(line)+' lines/day':'Reached')+(active&&needed!=null?row('Required average from now',num(needed)+' lines/day'):''),'Daily productivity gap',line?'+'+num(line-i.lines)+' lines/day':'Goal reached',gate>0?'Sales rule · At least '+num(gate)+'% of monthly sales target '+(salesPct==null?'(target pending)':salesPct>=gate?'✓':'(not yet reached)'):''));
+ part('customers',card('#e47b25','Customer development',i.cb>0?'Growing':i.cb<0?'Recover customers':'Steady',sign(i.cb)+' CB','Customer balance',cb>0?100*i.cb/cb:i.cb>=0?100:0,'<div class="duo16">'+band16('Monthly CB',i.cb,t.cb,'CB',false,'',null,cb)+band16('Monthly buyers',i.mbc,t.mbc,'buyers',false,'',null,mb)+'</div>','Next CB milestone',cb!=null?sign(cb):'Reached',active?customer:''))+
+ part('lines',card('#009683','Lines per day',line?'Keep pushing':'Goal reached',num(i.lines)+' lines/day','Average per billing day',line?100*i.lines/line:100,band16('Monthly average target',i.lines,t.lines,'lines',false,'',null,line),'Daily productivity gap',line?'+'+num(line-i.lines)+' lines/day':'Goal reached',(line!=null?'Next milestone '+num(line)+' lines/day':'All milestones reached')+(gate>0?' · Sales rule · At least '+num(gate)+'% of monthly sales target '+(salesPct==null?'(target pending)':salesPct>=gate?'✓':'(not yet reached)'):''),
+ active&&needed!=null?'<div class="rcNeed24"><div class="rcKey">Required average from now</div><strong>'+num(needed)+' lines/day</strong></div>':''));
  function focusPanel(){
   if(!active)return '';
   const fraction=w.total>0&&w.elapsed>0&&w.elapsed<=w.total?w.elapsed/w.total:null;
