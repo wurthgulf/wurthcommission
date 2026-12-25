@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-9tAjyvAcF1SCeztQeZD8Z816kN88cq+rOFE3BtDUx88='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-815eUz9qMnAGEtOID7f1IhYLRKlEzyknJct3hWSfI7c='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -391,7 +391,7 @@ button,input,select,textarea{font:inherit;color:inherit}
         <div class="field"><label for="li-pass">Password</label><div class="pwwrap"><input class="input" id="li-pass" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required><button class="pwbtn" type="button" data-act="pw-toggle" aria-pressed="false">Show</button></div></div>
         <label style="display:flex;gap:10px;align-items:center;margin:12px 0 4px;cursor:pointer;font-weight:600;font-size:15px"><input style="width:18px;height:18px;accent-color:#bc0010;margin:0" type="checkbox" autocomplete="off" id="li-remember" aria-describedby="remember-hint">Remember me</label>
         <p id="remember-hint" style="font-size:13px;line-height:1.4;color:#565960;margin:0 0 14px">Stay signed in until you sign out. Use only on a private device.</p>
-        <details><summary>Administrator two-factor code</summary><input class="input" id="otp6" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="Authenticator code"></details><button class="btn btn-sm" type="button" data-office="forgot">Forgot password?</button><p class="err" id="li-err"  role="alert"></p>
+        <button class="btn btn-sm" type="button" data-office="forgot">Forgot password?</button><p class="err" id="li-err"  role="alert"></p>
         <button class="lg-go" type="submit">Sign in <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button></form>
 
     </div>
@@ -1088,7 +1088,53 @@ dialog.coach7 .answer7 p{color:#182e47;font-size:15px;margin:8px 0 0}
 dialog.coach7 #go7:disabled{cursor:wait;opacity:.72}
 @media(max-width:580px){#ai5 .aHead,dialog.coach7 .hero7{padding:16px}#ai5 .aHead b,dialog.coach7 .hero7 h2{font-size:20px}#ai5 #aLog,dialog.coach7 .inside7{padding:12px}#ai5 .aInput{padding:0 12px 9px}#ai5 #connBar{padding:6px 12px}#ai5 .ideas14 button{padding:9px}dialog.coach7 .grid7{grid-template-columns:1fr;gap:9px}#ai5 .bank6{max-height:29dvh}#ai5{overflow:auto}#ai5 #aLog{flex:1 0 115px}#ai5 #aQ,dialog.coach7 .input{font-size:16px}#shell .top-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}#shell .top-tools>*{width:100%;min-width:0;white-space:normal}}
 </style>
-<div id="modal-root"></div>
+<style>body #view .brief8,body #mgHost .mgWrap .brief8{color:#172d46!important;-webkit-text-fill-color:#172d46!important;background:linear-gradient(112deg,#fff,#eef4fb);border:1px solid #dbe4ef;border-inline-start:4px solid #bd0017;box-shadow:0 4px 12px #1e304609;padding:18px 22px;border-radius:15px;text-align:start}
+body .brief8[data-brief8][hidden],body .brief8[data-brief8]:has(p:empty){display:none!important}
+body .brief8[data-brief8] :is(strong,small,p){color:#182f48!important;-webkit-text-fill-color:#182f48!important;opacity:1}
+body .brief8[data-brief8] small{color:#526880!important;-webkit-text-fill-color:#526880!important;font-size:13px}
+body .brief8[data-brief8] p{font-size:15px;line-height:1.55;margin:7px 0 0}
+.rfPlot{container-type:inline-size}
+.rfPlot svg[viewBox="0 0 350 169"]{max-width:680px;margin:10px auto}
+.rfPlot svg text{font:12px "Segoe UI",Arial,sans-serif;fill:#52657a}
+@container(min-width:390px){.rfPlot svg text{font-size:10px}}
+@container(min-width:455px){.rfPlot svg text{font-size:9px}}
+@container(min-width:505px){.rfPlot svg text{font-size:8px}}
+@container(min-width:575px){.rfPlot svg text{font-size:7px}}
+@container(min-width:635px){.rfPlot svg text{font-size:6.5px}}
+.rfPlot svg path,.rfPlot svg circle{vector-effect:non-scaling-stroke}
+#mgHost{background:#f0f3f7;color:#16273a}
+#mgHost .mxLayout .mgWrap{width:100%;max-width:none;min-width:0;display:flex;flex-direction:column;gap:16px;padding:clamp(14px,1.8vw,30px);font-variant-numeric:tabular-nums}
+#mgHost .mxLayout .mgWrap>*{margin-block:0;width:100%;min-width:0;max-width:none;box-sizing:border-box}
+#mgHost .mxSide{background:linear-gradient(163deg,#212d40,#141d2a 74%)}
+#mgHost .mxBrand{background:linear-gradient(138deg,#df1021,#ac0010);box-shadow:inset 0 1px #ffffff56,0 6px 20px #090b1930}
+#mgHost .mxLinks button[aria-current]{background:linear-gradient(110deg,#ffffff28,#ffffff0c);box-shadow:inset 3px 0 #ff3445}
+#mgHost .mxTitle{border-radius:18px;padding:21px 24px;background:linear-gradient(118deg,#ffffff09 0 46%,transparent 46.2%),radial-gradient(ellipse at 100% 0,#94172b,transparent 52%),linear-gradient(125deg,#243d59,#101b2c 77%);box-shadow:inset 4px 0 #dc0920,inset 0 1px #ffffff42,0 7px 20px #11263f18}
+#mgHost .mxTitle h1{color:white;font-size:clamp(21px,2vw,29px);letter-spacing:-.55px;margin:4px 0}
+#mgHost .mxTitle :is(span,small,b){color:#e4eefb}
+#mgHost .mxTitle>div:last-child{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mgHost .mxTitle button{background:#ffffff17;color:white;border:1px solid #ffffff50;box-shadow:inset 0 1px #ffffff26;border-radius:10px;padding:10px 13px}
+#mgHost .mxTitle button[data-launch7],#mgHost .priority13 .prBtns button:last-child{background:linear-gradient(#e51427,#b10016);color:white;border-color:#fc667655}
+#mgHost .mxTitle button:hover{background:#ffffff36}
+#mgHost .mgWrap .mgBox,#mgHost .mgWrap .priority13{border:1px solid #dae2ed;border-radius:17px;background:linear-gradient(150deg,#fff 44%,#f8fafe);box-shadow:inset 0 1px white,0 4px 14px #12263f09;min-width:0;padding:19px}
+#mgHost .mgWrap .mgBox h3{color:#152940;letter-spacing:-.3px}
+#mgHost .mgWrap .mgCards,#mgHost .mgWrap .mgAreas{gap:14px;align-items:stretch}
+#mgHost .mgWrap .mgCards>.mgKpi{border-top:3px solid #bd0018;background:linear-gradient(150deg,#fff,#fff7f8)}
+#mgHost .mgWrap .mgCards>.mgKpi:nth-child(2){border-top-color:#008574;background:linear-gradient(150deg,#fff,#f0faf8)}
+#mgHost .mgWrap .mgCards>.mgKpi:nth-child(3){border-top-color:#385b87;background:linear-gradient(150deg,#fff,#f0f5fc)}
+#mgHost .mgWrap .mgKpi>strong{font-size:clamp(21px,2.2cqw,30px);color:#142941;overflow-wrap:anywhere}
+#mgHost .mgWrap .mxFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px;align-items:end}
+#mgHost .mgWrap .mxFilters:has([data-filter=area]){grid-template-columns:repeat(4,minmax(0,1fr)) auto}
+#mgHost .mxFilters label{min-width:0;width:100%;font-weight:600;color:#364d67}
+#mgHost .mxFilters select,#mgHost .mxFilters button{height:42px;width:100%;min-width:0;max-width:100%;border:1px solid #ced9e6;border-radius:10px;background:white;color:#182c45;font-size:14px}
+#mgHost .mxFilters button{background:#223951;color:white}
+#mgHost .mgWrap .mgScroll{margin-inline:0;overflow:auto}
+#mgHost .mgScroll thead th{background:#edf3f9;color:#365069}
+#mgHost .mgScroll tbody tr:hover{background:#f0f7ff}
+@container(min-width:871px){#mgHost .priority13 .prGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container(max-width:940px){#mgHost .mgWrap .mxFilters,#mgHost .mgWrap .mxFilters:has([data-filter=area]){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:740px){#mgHost .mgWrap .mgCards,#mgHost .mgWrap .mgAreas{grid-template-columns:1fr}#mgHost .mxTitle,#mgHost .mgWrap .mgBox{padding:14px}}
+@container(max-width:450px){#mgHost .mgWrap .mxFilters,#mgHost .mgWrap .mxFilters:has([data-filter=area]){grid-template-columns:1fr}}
+</style><div id="modal-root"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <!-- xlsx-js-style 1.2.0
                                  Apache License
@@ -1654,7 +1700,18 @@ function decodeSB(r){
 async function api(action,extra={}){
  let token=action==='load'&&extra.resume?extra.resume:access;
  if(action==='login'){
-  const reply=await requestSB('/rest/v1/rpc/commission_api',{op:extra.remember?'remember_login':'login',payload:{login:address,otp:document.getElementById("otp6")?.value||"",password:extra.password,device:clientDescription()}});
+  const submit15=otp=>requestSB('',{op:extra.remember?'remember_login':'login',payload:{login:address,otp,password:extra.password,device:clientDescription()}});
+  let reply=await submit15('');
+  if(reply?.requiresCode){
+   const code=await new Promise(resolve=>{
+    const d=document.createElement('dialog');d.className='coach7';
+    d.innerHTML='<form method="dialog" class="inside7"><h2>Verify sign-in</h2><label>Authenticator code<input class="input" required autofocus inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label><p><button class="btn btn-primary" value="ok">Verify</button> <button class="btn" formnovalidate value="cancel">Cancel</button></p></form>';
+    d.onclose=()=>{resolve(d.returnValue==='ok'?d.querySelector('input').value:'');d.remove()};
+    document.body.append(d);d.showModal()
+   });
+   if(!code)throw Error('Sign-in cancelled.');
+   reply=await submit15(code);
+  }
   if(!reply?.token)throw Error(reply?.error||'Unable to sign in.');
   if(reply.mustChange)return reply;
   token=reply.token;expiresAt=extra.remember&&reply.remembered?Infinity:Date.now()+3600000;
@@ -5038,9 +5095,9 @@ async function refresh8(root){
  try{
  if(!waiting8.has(key))waiting8.set(key,run7({auto:true,month:m,ar}).finally(()=>waiting8.delete(key)));
  const result=await waiting8.get(key);
- if(!result.advice||!card.isConnected||token!==access)return;
- card.querySelector('small').textContent=' · '+result.asOf+' · '+result.coverage;
- card.querySelector('p').textContent=result.advice;
+ if(typeof result?.advice!=='string'||!result.advice.trim()||!card.isConnected||token!==access)return;
+ card.querySelector('small').textContent=[result.asOf,result.coverage].filter(Boolean).map(x=>' · '+x).join('');
+ card.querySelector('p').textContent=result.advice.trim();
  card.hidden=false;
  }catch{}
 }
@@ -7376,7 +7433,7 @@ function startSession(r,prior={}){
   if(typeof daily==='string'&&validDay(daily))pickDB.daily=daily;
   if(typeof matrix==='string'&&/^\d{4}(\|[^|]+)?$/.test(matrix))pickDB.matrix=matrix;
  }
- access=r.token;revision=r.version;if(document.getElementById('otp6'))document.getElementById('otp6').value='';$('#li-err').textContent='';render();
+ access=r.token;revision=r.version;$('#li-err').textContent='';render();
  if(Number.isFinite(expiresAt))setTimeout(()=>{if(access&&!failed)stopPilot('Session expired.')},Math.max(0,expiresAt-Date.now()));
  setInterval(pollSessions,30000);
 }
