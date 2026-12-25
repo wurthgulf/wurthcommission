@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-imGzeWMZXIrD/vHo4QUfoeXYtqbf0onbmP/ID02ZkmA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-YGQ0HZHv9MpzGIJwqfyhC379BE4Ta7Sl5/isXi6LgoY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -1193,6 +1193,47 @@ body .brief8[data-brief8] p{font-size:15px;line-height:1.55;margin:7px 0 0}
 .band16 .flag17{background:linear-gradient(#ffffff1f,transparent 54%),var(--marker18);box-shadow:0 2px 4px #192c492a,inset 0 1px #ffffff42}
 .band16 .pointer17{border-top-color:var(--marker18)}
 .band16 .meter17{min-width:0}
+</style><style>#mgHost nav button.btn{background:#fff!important;color:#1a3048!important;-webkit-text-fill-color:#1a3048;border:1px solid #dfe8f3;font-size:13px}
+#mgHost nav button.btn[aria-pressed=true]{background:#c30919!important;color:white!important;-webkit-text-fill-color:white;border-color:#c30919}
+#mgHost nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,165px));justify-content:center}
+#mgHost nav button{white-space:normal;min-width:0;padding:9px 6px;height:100%}
+@media(max-width:620px){#mgHost nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.band16 .meter17{height:calc(69px + var(--rows)*16px + var(--lanes)*31px)}
+.band16 .tick18{top:calc(50px + var(--row)*16px);white-space:nowrap}
+.band16 .under18{top:calc(62px + var(--rows)*16px + var(--lane)*31px)}
+.band16 .flag17{top:-2px;line-height:18px}
+.band16 .flag17,.band16 .tick18,.band16 .under18 span{width:max-content;max-width:100%;font-family:Arial,sans-serif!important;letter-spacing:0}
+.band16 .under18 span{font-size:11px;line-height:13px;padding:3px 6px}
+.band16 .pointer17{top:20px}
+.band16 .title17,.band16 .values17{min-height:var(--min19,0)}
+.band16 .values17 b{white-space:normal}
+.rc .rcGrid{align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr))}
+.rc .rcTile .rcDetail{min-width:0}
+.rc .rcGrid .rcTile{min-width:0;box-sizing:border-box;overflow-wrap:anywhere}
+.rc .rcGrid .rcTile .rcFoot{min-height:var(--min19,0);box-sizing:border-box}
+.rc .rcTitle{min-height:var(--min19,0)}
+.rc .rcGrid .rcTile .rcTitle>strong{flex:1 1 135px}
+@container(max-width:1090px){.rc .rcGrid{grid-template-columns:minmax(0,1fr)}}
+@container(min-width:465px){.rc .rcTile .duo16{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:464px){.rc .rcTile .duo16{grid-template-columns:minmax(0,1fr)}}
+:is(.rcTile,.mgKpi,.mMini):has(.month16[data-tone=green]){--accent19:#007759;--wash19:#daf5eb}
+:is(.rcTile,.mgKpi,.mMini):has(.month16[data-tone=amber]){--accent19:#9c5400;--wash19:#fff1cd}
+:is(.rcTile,.mgKpi,.mMini):has(.month16[data-tone=red]){--accent19:#b2182e;--wash19:#ffe4e8}
+:is(.rcTile,.mgKpi,.mMini):has(.month16[data-tone=neutral]){--accent19:#546981;--wash19:#edf1f8}
+.rc .rcGrid .rcTile:has(.month16),#mgHost .mgWrap .mgCards>:is(.mgKpi,.mMini):has(.month16){background:linear-gradient(158deg,var(--wash19) 0%,white 50%,var(--wash19) 165%)!important;border:1px solid color-mix(in srgb,var(--accent19) 21%,white);border-top:4px solid var(--accent19)!important;border-radius:17px;box-shadow:0 5px 15px #1628400c,inset 0 1px white;--rc:var(--accent19)!important;--tint:var(--wash19)!important;color:#152940!important}
+#mgHost .mgWrap .mgCards .mMini:has(.month16){padding:12px;box-sizing:border-box}
+.rc .rcTile:has(.month16) :is(.rcBig,.rcKey,.rcGap,.rcBadge),#mgHost .mgWrap .mgCards>:is(.mgKpi,.mMini):has(.month16) :is(.mgValue,strong){color:var(--accent19)!important}
+.rc .rcTile:has(.month16) .rcBadge{background:#ffffffd9}
+.rc .rcTile:has(.month16) .rcFoot{background:var(--wash19)!important;color:#193049!important}
+.rc .rcTile:has(.month16) .rcFoot .rcTip{color:#253b50!important}
+#mgHost .mgWrap .mgCards:has(.mMini .month16){grid-template-columns:repeat(3,minmax(0,1fr))}
+@container(max-width:975px){#mgHost .mgWrap .mgCards:has(.mMini .month16){grid-template-columns:minmax(0,1fr)}}
+.rc .rcGrid .rcTile .band16{justify-content:flex-start}
+.rc .rcGrid .rcTile .band16 .values17{margin-top:auto}
+.rc .rcGrid .rcTile .band16 .title17{align-content:center}
+.rc .rcGrid .rcTile .band16 .na17{min-height:124px}
+.rc .rcGrid .rcTile:has(.month16[data-tone=red]){--accent19:#b2182e;--wash19:#ffe4e8}
+#mgHost nav button{cursor:pointer}
 </style><div id="modal-root"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <!-- xlsx-js-style 1.2.0
@@ -3111,6 +3152,56 @@ function endSessions(el){
 document.addEventListener('input',e=>{if(e.target.id==='presence-name')paintActivity()});
 document.addEventListener('change',e=>{if(e.target.id==='presence-type')paintActivity()});
 
+function position19(){
+ const groups=new Map();
+ for(const meter of document.querySelectorAll('.band16 .meter17')){
+  const width=meter.clientWidth;if(!width)continue;
+  const band=meter.closest('.band16'),card=meter.closest('.rcTile,.mgKpi,.mMini');
+  const top=Math.round((card||band).getBoundingClientRect().top);
+  const key=top+'-'+band.classList.contains('month16');
+  const group=groups.get(key)||{rows:1,lanes:1,meters:[]};groups.set(key,group);
+  const put=(el,anchor,ends)=>{
+   const w=el.getBoundingClientRect().width,center=Math.min(width-w/2,Math.max(w/2,width*anchor/100));
+   el.style.left=center+'px';
+   let n=ends.findIndex(x=>x+6<=center-w/2);
+   if(n===-1)n=ends.length;ends[n]=center+w/2;return n
+  };
+  const ticks=[],flags=[];
+  put(meter.querySelector('.flag17'),parseFloat(band.style.getPropertyValue('--at17')),[]);
+  for(const t of meter.querySelectorAll('.tick18')){
+   t.style.setProperty('--row',put(t,parseFloat(t.style.getPropertyValue('--px')),ticks))
+  }
+  for(const f of meter.querySelectorAll('.under18')){
+   f.style.setProperty('--lane',put(f.querySelector('span'),parseFloat(f.style.getPropertyValue('--px')),flags))
+  }
+  group.rows=Math.max(group.rows,ticks.length);group.lanes=Math.max(group.lanes,flags.length);group.meters.push(meter)
+ }
+ for(const group of groups.values())for(const m of group.meters){
+  m.style.setProperty('--rows',group.rows);m.style.setProperty('--lanes',group.lanes)
+ }
+ for(const selector of ['.rcTile .rcTitle','.band16 .title17','.band16 .values17','.rcTile .rcFoot']){
+  const byRow=new Map(),nodes=[...document.querySelectorAll(selector)];
+  nodes.forEach(n=>n.style.removeProperty('--min19'));
+  for(const n of nodes){
+   const card=n.closest('.rcTile,.mMini,.mgKpi');if(!card)continue;
+   const key=Math.round(card.getBoundingClientRect().top)+'-'+!!n.closest('.month16');
+   if(!byRow.has(key))byRow.set(key,[]);byRow.get(key).push(n)
+  }
+  for(const row of byRow.values()){
+   const h=Math.max(...row.map(n=>n.offsetHeight));
+   for(const n of row)n.style.setProperty('--min19',h+'px')
+  }
+ }
+}
+if(typeof ResizeObserver!=='undefined'&&typeof MutationObserver!=='undefined'){
+ let frame19;
+ const schedule19=()=>{cancelAnimationFrame(frame19);frame19=requestAnimationFrame(position19)};
+ const resize19=new ResizeObserver(schedule19);
+ const connect19=()=>{resize19.disconnect();document.querySelectorAll('.rcGrid,.mgCards').forEach(n=>resize19.observe(n));schedule19()};
+ new MutationObserver(records=>{if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches('.band16')||n.querySelector('.band16')))))connect19()}).observe(document.body,{subtree:true,childList:true});
+ window.addEventListener('resize',schedule19);document.fonts?.ready.then(connect19);connect19()
+}
+
 function band16(label,x,g,kind,mtd=false,metric='',ref=null,next=null){
  const cash=kind==='money',cb=kind==='CB',lines=kind==='lines',coll=metric==='collection',finite=Number.isFinite;
  const ok=finite(x)&&finite(g)&&(g>0||cb);
@@ -3155,7 +3246,7 @@ function band16(label,x,g,kind,mtd=false,metric='',ref=null,next=null){
  return '<div class="band16 '+(mtd?'pace16':'month16')+'" data-tone="'+tone+'" style="--at17:'+pos(val).toFixed(4)+'%;--goal17:'+pos(target).toFixed(4)+'%">'+body()+'</div>'
  }
  return '<div class="band16 '+(mtd?'pace16':'month16')+'" data-tone="neutral">'+body()+'</div>';
- function body(){return '<div class="title17"><span>'+label+'</span><span class="gap17">'+note+'</span></div>'+plot+'<div class="values17"><span>Actual <b>'+fmt(x)+'</b></span><span>Target <b>'+fmt(g)+'</b></span></div></div>'}
+ function body(){return '<div class="title17"><span>'+label+'</span><span class="gap17">'+note+'</span></div>'+plot+'<div class="values17"><span>Actual <b>'+fmt(x)+'</b></span><span>Target <b>'+fmt(g)+'</b></span></div>'}
 }
 function managerBoard(host,data,user,demo=false,initial=''){
  const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
