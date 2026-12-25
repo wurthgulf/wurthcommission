@@ -1291,7 +1291,21 @@ body .band16 .flag17{background:linear-gradient(#ffffff37,transparent 50%,#00000
 .rc.xnight .rcGrid .rcTile .rcFoot{background:linear-gradient(150deg,#ffffff0d,#ffffff02),#283448!important;border-color:#465571;border-left-color:var(--accent19);box-shadow:inset 0 1px #ffffff15}
 .rc.xnight .rcGrid .rcTile .rcFoot .rcTip{color:#e5edf9!important}
 .rc.xnight .rcGrid .rcTile:has(.month16) .rcBadge{background:#29364a!important;color:white!important;border-color:#49576d}
-</style><div id="modal-root"></div>
+</style>
+<style id="flat-segmented-progress">
+/* Flat track only: retain the segment palette, markers, arrows and text. */
+body .band16 .track17 {
+ height:7px;
+ background:#e4ecf2;
+ border-radius:999px;
+ box-shadow:none;
+}
+body .band16 .track17:after {
+ background:none;
+ box-shadow:none;
+}
+</style>
+<div id="modal-root"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <!-- xlsx-js-style 1.2.0
                                  Apache License
