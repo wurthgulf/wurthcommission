@@ -143,7 +143,9 @@ async function login(db,op,p,ip,env){
   const us=await rows(tx,'SELECT u.*,e.employee_no FROM users u LEFT JOIN employee_logins e ON e.user_id=u.id WHERE u.username=? COLLATE NOCASE OR e.employee_no=? COLLATE NOCASE',[ident,ident]);
   const manager=await first(tx,'SELECT * FROM manager_access WHERE username=?',[ident]);if(manager)us.push(manager);
   const u=us.length===1?us[0]:null;
-  if(!u||!u.active||u.blocked_until>now||(u.left_on&&u.left_on<=dubaiToday())||!await verify6(pw,stored(u))||!await factor(tx,u,p.otp,env)){
+  const authenticated=u&&u.active&&!(u.blocked_until>now)&&!(u.left_on&&u.left_on<=dubaiToday())&&await verify6(pw,stored(u));
+  if(authenticated&&u.role==='admin'&&env.ADMIN_TOTP_KEYS&&!p.otp){await tx.commit();return {requiresCode:true}}
+  if(!authenticated||!await factor(tx,u,p.otp,env)){
    const n=(Number(ipState?.failures||0)+1)%5;
    await q(tx,'INSERT INTO login_throttle(key,failures,until_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET failures=excluded.failures,until_at=excluded.until_at',[key,n,n===0?now+900000:0]);
    if(u&&u.blocked_until<=now){const f=(Number(u.failures)+1)%5;await q(tx,'UPDATE '+(isMgr(u)?'manager_access':'users')+' SET failures=?,blocked_until=? WHERE id=?',[f,f===0?now+900000:0,u.id]);}
