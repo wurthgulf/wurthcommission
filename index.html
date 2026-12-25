@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Würth Commission · Turso</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-815eUz9qMnAGEtOID7f1IhYLRKlEzyknJct3hWSfI7c='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gtKNTaQrrKDslJFXa5nsNkfN7Fd0ZH2/y17SeWHtN2M=' 'sha256-imGzeWMZXIrD/vHo4QUfoeXYtqbf0onbmP/ID02ZkmA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self' https://wurth-commission.wurthgulf-it-team.workers.dev; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
 <style>
 /* Palette: brand red, anthracite, greys and white. Look: glossy glass. Translucent cards sit over a soft gradient page; bars, buttons and the payout panel carry a highlight along the top edge. */
 :root{
@@ -1134,6 +1134,65 @@ body .brief8[data-brief8] p{font-size:15px;line-height:1.55;margin:7px 0 0}
 @container(max-width:940px){#mgHost .mgWrap .mxFilters,#mgHost .mgWrap .mxFilters:has([data-filter=area]){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:740px){#mgHost .mgWrap .mgCards,#mgHost .mgWrap .mgAreas{grid-template-columns:1fr}#mgHost .mxTitle,#mgHost .mgWrap .mgBox{padding:14px}}
 @container(max-width:450px){#mgHost .mgWrap .mxFilters,#mgHost .mgWrap .mxFilters:has([data-filter=area]){grid-template-columns:1fr}}
+</style><style>.rc .rcTile .rcDetail,.pair17{display:grid;gap:10px;margin:14px 0;width:100%;min-width:0;container-type:inline-size}
+.rc .duo16{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.band16{--a17:#526981;--b17:#374e68;--bg17:#edf2f6;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;min-width:0;container-type:inline-size;border:1px solid #dbe3ed;border-radius:13px;padding:12px 14px;background:linear-gradient(160deg,#fff,#f6f9fd);box-shadow:inset 0 1px white,0 2px 5px #15284408;color:#142840!important;text-align:left;font:500 13px/1.4 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;direction:ltr}
+.band16[data-tone=red]{--a17:#df3444;--b17:#af0b21;--bg17:#ffe9ec}
+.band16[data-tone=amber]{--a17:#efaa12;--b17:#915000;--bg17:#fff1cf}
+.band16[data-tone=green]{--a17:#00a884;--b17:#00654f;--bg17:#dcf7ed}
+.band16 .title17,.band16 .values17{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;overflow-wrap:anywhere}
+.band16 .title17{font-weight:700;color:#1b324c}
+.band16 .gap17{border-radius:8px;color:var(--b17);background:var(--bg17);padding:3px 7px;font-size:12px}
+.band16 .meter17{position:relative;height:65px;margin:6px 6px 4px}
+.band16 .track17{position:absolute;top:30px;left:0;right:0;height:15px;border-radius:8px;background:linear-gradient(#d6dfe9,#eef3f9);box-shadow:inset 0 2px 3px #1d34471f,0 1px white;overflow:hidden}
+.band16 .fill17,.band16 .extra17{position:absolute;inset:0 auto 0 0;width:var(--at17);background:linear-gradient(#ffffff65,#ffffff08 46%,#0000000c 53%,#00000018),var(--a17);border-radius:8px 3px 3px 8px}
+.band16 .extra17{left:var(--goal17);width:max(0%,calc(var(--at17) - var(--goal17)));background:repeating-linear-gradient(120deg,#ffffff38 0 3px,transparent 3px 6px),var(--b17);border-radius:0}
+.band16 .target17{position:absolute;left:var(--goal17);height:100%;width:2px;background:#142941;box-shadow:0 0 0 1px #ffffffbb;transform:translateX(-50%)}
+.band16 .mark17,.band16 .flag17{position:absolute;transform:translateX(-50%);border-radius:7px;font-weight:700;white-space:nowrap}
+.band16 .flag17{left:clamp(31px,var(--at17),calc(100% - 31px));background:var(--b17);color:white;padding:2px 8px;font-size:13px;line-height:17px;top:0}
+.band16 .pointer17{position:absolute;left:var(--at17);top:21px;transform:translateX(-50%);border-left:7px solid transparent;border-right:7px solid transparent;border-top:10px solid var(--b17);filter:drop-shadow(0 1px 1px #ffffff)}
+.band16 .mark17{top:46px;color:#475b74;font-size:11px;left:clamp(16px,var(--goal17),calc(100% - 16px))}
+.band16 .values17{font-size:12px;color:#50627a}
+.band16 .values17 b{font-size:13px;font-weight:700;color:#142840}
+.band16 .na17{margin:auto 0;padding:15px 0;color:#526780}
+#mgHost .mgWrap .mgCards:has(.pair17){align-items:stretch}
+#mgHost .mgWrap .mMini:has(.pair17){display:block;min-width:0}
+#mgHost .mgWrap .mgKpi:has(.pair17){min-width:0}
+@container(max-width:595px){.rc .duo16{grid-template-columns:1fr}}
+@container(max-width:284px){.band16 .title17,.band16 .values17{align-items:flex-start;flex-direction:column}.band16 .values17 span{width:100%;display:flex;justify-content:space-between;gap:6px}}
+#mgHost .mgWrap .moneyGrid17{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#mgHost .mgWrap .moneyGrid17 .coverage17{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 18px}
+#mgHost .mgWrap .coverage17 .mgBar{flex:1 1 120px}
+#mgHost .mgWrap .coverage17>strong{font-size:20px}
+#mgHost .mgWrap .coverage17 hr{display:none}
+#mgHost .mgWrap .mMini:has(.pair17){padding-left:0;padding-top:6px}
+#mgHost .mgWrap .mMini:has(.pair17)>.mGlyph{position:static;display:inline-flex;vertical-align:middle;margin-right:8px}
+#mgHost .mgWrap .mMini:has(.pair17)>b{display:inline}
+@container(max-width:740px){#mgHost .mgWrap .moneyGrid17{grid-template-columns:1fr}}
+</style><style>.band16 .meter17{margin:10px 6px 5px;height:calc(84px + var(--lanes)*25px);font:600 11px/1.15 "Segoe UI",Arial,sans-serif;color:#3f556c!important}
+.band16 .track17{top:31px;height:15px;background:#e4ecf2}
+.band16 .slice18,.band16 .veil18,.band16 .track17:after{position:absolute;inset:0;display:block;box-sizing:border-box}
+.band16 .slice18{right:auto;border-right:1px solid #ffffffe6}
+.band16 .veil18{left:var(--at17);background:#edf5f5ab;border-left:2px solid white}
+.band16 .track17:after{content:"";background:linear-gradient(#ffffff75,#ffffff10 47%,#0000000a 51%,#00000020);border-radius:inherit;box-shadow:inset 0 1px 2px #10293822}
+.band16 .target17{z-index:1;background:white;box-shadow:0 0 0 1px #18334b50}
+.band16 .flag17{padding:2px 7px;border-radius:12px;box-shadow:0 2px 4px #14293924;left:clamp(28px,var(--at17),calc(100% - 28px));font-size:12px;color:#fff!important;-webkit-text-fill-color:white}
+.band16 .pointer17{border-top-width:11px}
+.band16 .tick18{position:absolute;top:50px;left:clamp(13px,var(--px),calc(100% - 13px));transform:translateX(-50%);white-space:nowrap;font-size:11px;color:#425971}
+.band16 .under18{position:absolute;left:0;right:0;top:calc(70px + var(--lane)*25px);color:#163652}
+.band16 .under18:before{content:"";position:absolute;left:var(--px);transform:translateX(-50%);border:5px solid transparent;border-bottom-color:currentColor;top:-10px}
+.band16 .under18 span{position:absolute;left:clamp(42px,var(--px),calc(100% - 42px));transform:translateX(-50%);background:white;color:inherit;white-space:nowrap;border:1px solid #d6e1eb;border-radius:6px;padding:3px 6px;font-size:11px;box-shadow:0 2px 3px #0f26350d}
+.band16 .under18:last-child:not(:only-child){font-weight:700}
+.band16 .under18+.under18{color:#006554}
+.band16 .tick18,.band16 .under18,.band16 .flag17{font-variant-numeric:tabular-nums}
+.rc .rcTile .duo16{grid-template-columns:repeat(2,minmax(0,1fr))}
+@container(max-width:580px){.rc .rcTile .duo16{grid-template-columns:1fr}}
+.band16 .meter17{height:calc(73px + var(--rows)*14px + var(--lanes)*25px)}
+.band16 .tick18{top:calc(50px + var(--row)*14px)}
+.band16 .under18{top:calc(61px + var(--rows)*14px + var(--lane)*25px)}
+.band16 .flag17{background:linear-gradient(#ffffff1f,transparent 54%),var(--marker18);box-shadow:0 2px 4px #192c492a,inset 0 1px #ffffff42}
+.band16 .pointer17{border-top-color:var(--marker18)}
+.band16 .meter17{min-width:0}
 </style><div id="modal-root"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <!-- xlsx-js-style 1.2.0
@@ -3052,6 +3111,52 @@ function endSessions(el){
 document.addEventListener('input',e=>{if(e.target.id==='presence-name')paintActivity()});
 document.addEventListener('change',e=>{if(e.target.id==='presence-type')paintActivity()});
 
+function band16(label,x,g,kind,mtd=false,metric='',ref=null,next=null){
+ const cash=kind==='money',cb=kind==='CB',lines=kind==='lines',coll=metric==='collection',finite=Number.isFinite;
+ const ok=finite(x)&&finite(g)&&(g>0||cb);
+ const short=n=>(cb&&n>0?'+':'')+num12(n),fmt=n=>finite(n)?(cash?'AED ':'')+short(n)+(lines?' lines/day':''):'—';
+ const pct=ok&&g>0?100*x/g:0;
+ const diff=ok?Math.round((x-g)*100)/100:null;
+ const note=!ok?'Unavailable':!diff?'On target':(cb?num12(Math.abs(diff)):fmt(Math.abs(diff)))+(diff>0?' ahead':mtd?' behind':' left');
+ const tone=!ok?'neutral':g<=0?(x>=g?'green':'red'):pct>=(S.office?.green??100)?'green':pct>=(S.office?.amber??90)?'amber':'red';
+ const val=cash?pct:x,target=cash?100:g;
+ let plot='<div class="na17">Target or actual unavailable</div>';
+ if(ok){
+ const anchor=cash&&!mtd&&ref>0?100*ref/g:null;
+ const scale=cb?Math.max(1,Math.ceil(Math.abs(g)/2)):0;
+ const lo=Math.min(cash||!cb?0:-2*scale,val,target);
+ const ceiling=cash?(coll?110:120):cb?Math.max(4*scale,g+2):lines?Math.max(10,Math.ceil(g*1.25)):Math.ceil(g*1.125);
+ const hi=Math.max(ceiling,val>ceiling?Math.ceil(val/5)*5:0,anchor||0,next||0);
+ const pos=n=>100*(n-lo)/(hi-lo);
+ const marks=cash?(coll?[75,85,95,100]:[80,90,100,105]):cb?[Math.min(0,g-2),g-1,g]:lines?[g*.625,g*.75,g*.875,g]:[Math.round(g*.75),Math.round(g*.875),g];
+ const cuts=[lo,...new Set(marks.filter(n=>n>lo&&n<hi)),hi].sort((a,b)=>a-b);
+ const inks=['#ce2630','#e66917','#eab00b','#008e80','#45ad87'];
+ const marker=['#b51825','#b94109','#965700','#007366','#007347'][marks.filter(a=>a<=val+1e-9).length];
+ const bands=cuts.slice(0,-1).map((v,j)=>{
+ const i=marks.filter(a=>a<=v+1e-9).length;
+ return '<span class="slice18" style="left:'+pos(v)+'%;width:'+(pos(cuts[j+1])-pos(v))+'%;background:'+inks[i]+'"></span>'
+ }).join('');
+ const tick=n=>short(n)+(cash?'%':'');
+ const compact=n=>Math.abs(n)>=10000?new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n):tick(n);
+ const lanes=[];
+ const ticks=cuts.map((n,i)=>{
+ const center=Math.max(16,Math.min(204,pos(n)*2.2)),half=compact(n).length*3.6+3;
+ let lane=lanes.findIndex(end=>end<=center-half);
+ if(lane===-1)lane=lanes.length;
+ lanes[lane]=center+half;
+ return '<span class="tick18" style="--px:'+pos(n)+'%;--row:'+lane+'">'+compact(n)+'</span>'
+ }).join('');
+ const pointers=[[target,'Target '+tick(target)]];
+ if(anchor!=null&&Math.abs(anchor-target)>.05)pointers.push([anchor,'MTD '+anchor.toFixed(1)+'%']);
+ else if(finite(next)&&next!==target&&next>=lo&&next<=hi)pointers.push([next,'Next '+tick(next)]);
+ const flags=pointers.map(([n,t],i)=>'<span class="under18" style="--px:'+pos(n)+'%;--lane:'+i+'"><span>'+t+'</span></span>').join('');
+ const text=cash?(pct<100&&pct>=99.95?'&lt;100%':pct.toFixed(1)+'%'):short(val)+(cb?' CB':'');
+ plot='<div class="meter17" role="img" aria-label="'+label+' · Actual '+fmt(x)+' · Target '+fmt(g)+' · '+note+'" style="--marker18:'+marker+';--rows:'+lanes.length+';--lanes:'+pointers.length+'"><span class="flag17">'+text+'</span><div class="track17">'+bands+'<span class="veil18"></span><span class="target17"></span></div><span class="pointer17"></span>'+ticks+flags+'</div>';
+ return '<div class="band16 '+(mtd?'pace16':'month16')+'" data-tone="'+tone+'" style="--at17:'+pos(val).toFixed(4)+'%;--goal17:'+pos(target).toFixed(4)+'%">'+body()+'</div>'
+ }
+ return '<div class="band16 '+(mtd?'pace16':'month16')+'" data-tone="neutral">'+body()+'</div>';
+ function body(){return '<div class="title17"><span>'+label+'</span><span class="gap17">'+note+'</span></div>'+plot+'<div class="values17"><span>Actual <b>'+fmt(x)+'</b></span><span>Target <b>'+fmt(g)+'</b></span></div></div>'}
+}
 function managerBoard(host,data,user,demo=false,initial=''){
  const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const glyph=k=>'<i class="mGlyph"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+({
@@ -3101,15 +3206,18 @@ function managerBoard(host,data,user,demo=false,initial=''){
  const ok=staff.filter(x=>x.valid),sum=(arr,f)=>arr.length?arr.reduce((v,r)=>v+f(r),0):null;
  const meter=(name,arr,get,goal,pace)=>{
   const v=sum(arr,get),t=sum(arr,goal),p=sum(arr,pace),q=ratio(v,t),r=ratio(v,p);
-  return '<div class="mgBox mgKpi"><div class="mgFlex"><b>'+glyph(name)+name+'</b><span class="mgTag '+(r>=100?'good':'')+'">'+pct(r)+' MTD pace</span></div><strong>'+money(v)+'</strong>'+bar(q)+'<div class="mgFlex">'+pct(q)+' of month <span>Target · '+money(t)+'</span></div><hr>Monthly gap <b>'+money(t==null?null:Math.max(0,t-v))+'</b></div>';
+  return '<div class="mgBox mgKpi"><div class="mgFlex"><b>'+glyph(name)+name+'</b></div><strong>'+money(v)+'</strong><div class="pair17">'+band16('Monthly target',v,t,'money',false,name.toLowerCase(),p)+band16('MTD target',v,p,'money',true,name.toLowerCase())+'</div></div>';
  };
  const cohort=(name,key,goal,average=false)=>{
   const rows=ok.filter(x=>Number.isFinite(x.a[key])&&Number.isFinite(x.t[goal]));
   const extract=f=>rows.length?sum(rows,f)/(average?rows.length:1):null;
   const v=extract(x=>x.a[key]),g=extract(x=>x.t[goal]),hit=rows.filter(x=>x.a[key]>=x.t[goal]).length;
-  return '<div class="mMini">'+glyph(key)+'<b>'+name+'</b><div class="mgValue">'+fmt(v)+' <span>/ '+fmt(g)+'</span></div><small>'+hit+' of '+rows.length+' at monthly target</small></div>';
+  const kind=average?'lines':key==='cb'?'CB':'buyers';
+  const eligible=rows.every(x=>x.a.billing_day>0&&x.t.total_billing_days>=x.a.billing_day);
+  const pace=average?g:eligible?sum(rows,x=>Math.ceil(x.t[goal]*x.a.billing_day/x.t.total_billing_days-1e-8)):null;
+  return '<div class="mMini">'+glyph(key)+'<b>'+name+'</b><div class="mgValue">'+fmt(v)+' <span>/ '+fmt(g)+'</span></div><small>'+hit+' of '+rows.length+' at monthly target</small><div class="pair17">'+band16('Monthly target',v,g,kind)+band16(average?'MTD daily average':'MTD target · est.',v,pace,kind,true)+'</div></div>';
  };
- const metrics='<div class="mgBox mgMetrics"><div class="mgCards">'+cohort('MBC · buying customers','mbc','mbc_target')+cohort('CB · net balance','cb','cb_target')+cohort('Lines per day · team mean','avg_lines','lines_target',true)+'</div><p style="margin:12px 0 0">MBC adds consultant counts and may count shared customers twice. Lines use the mean of consultant averages.</p></div>';
+ const metrics='<div class="mgBox mgMetrics"><div class="mgCards">'+cohort('MBC · buying customers','mbc','mbc_target')+cohort('CB · net balance','cb','cb_target')+cohort('Lines per day · team mean','avg_lines','lines_target',true)+'</div><p style="margin:12px 0 0">MBC adds consultant counts and may count shared customers twice. Estimated MTD customer targets use each consultant’s completed billing days, rounded up. Lines use the mean of consultant averages against the same daily goal.</p></div>';
  const focus=ok.filter(x=>x.behind).sort((a,b)=>(b.a.collection_target_mtd-b.coll)-(a.a.collection_target_mtd-a.coll));
  const cards=focus.slice(0,3).map((x,j)=>'<button data-who="'+e(x.id)+'"><b><i class="mgRank">0'+(j+1)+'</i>'+e(x.name)+'</b><span>'+[x.cp<100?'Collect '+money(x.a.collection_target_mtd-x.coll):'',x.sp<100?'Sell '+money(x.a.sales_target_mtd-x.sales):''].filter(Boolean).join(' · ')+'</span></button>').join('');
  const visible=staff.filter(x=>!state.status||(state.status==='behind'?x.behind:state.status==='missing'?!x.valid:x.valid&&!x.behind)).sort((a,b)=>state.sort==='name'?a.name.localeCompare(b.name):state.sort==='sales'?(a.sp??Infinity)-(b.sp??Infinity):state.sort==='collection'?(a.cp??Infinity)-(b.cp??Infinity):Number(b.behind)-Number(a.behind)||Math.min(a.sp??Infinity,a.cp??Infinity)-Math.min(b.sp??Infinity,b.cp??Infinity));
@@ -3228,7 +3336,7 @@ function managerBoard(host,data,user,demo=false,initial=''){
  }
  }
  host.innerHTML='<div class="mxLayout">'+menu+'<div class="mgWrap">'+heading+(!demo&&!state.page?landing12(month):'')+(!demo&&data.coachEnabled&&!state.page?autoCard8(month):'')+filters+
- (state.page?((month?extra():section('No months available','No reports found.',''))+profile):'<div class="mgCards">'+meter('Sales',ok,x=>x.sales,x=>x.st,x=>x.a.sales_target_mtd)+meter('Collection',ok,x=>x.coll,x=>x.ct,x=>x.a.collection_target_mtd)+'<div class="mgBox mgKpi"><div class="mgFlex"><b>'+glyph('team')+'Team coverage</b><span class="mgTag '+(ok.length===staff.length&&ok.length?'good':'wait')+'">'+pct(ratio(ok.length,staff.length))+' included</span></div><strong>'+ok.length+' / '+staff.length+'</strong>'+bar(ratio(ok.length,staff.length))+'<div class="mgFlex">'+(ok.length-focus.length)+' on pace <span>'+focus.length+' behind</span></div><hr>'+ (staff.length-ok.length)+' to check</div></div>'+
+ (state.page?((month?extra():section('No months available','No reports found.',''))+profile):'<div class="mgCards moneyGrid17">'+meter('Sales',ok,x=>x.sales,x=>x.st,x=>x.a.sales_target_mtd)+meter('Collection',ok,x=>x.coll,x=>x.ct,x=>x.a.collection_target_mtd)+'<div class="mgBox mgKpi coverage17"><div class="mgFlex"><b>'+glyph('team')+'Team coverage</b><span class="mgTag '+(ok.length===staff.length&&ok.length?'good':'wait')+'">'+pct(ratio(ok.length,staff.length))+' included</span></div><strong>'+ok.length+' / '+staff.length+'</strong>'+bar(ratio(ok.length,staff.length))+'<div class="mgFlex">'+(ok.length-focus.length)+' on pace <span>'+focus.length+' behind</span></div><hr>'+ (staff.length-ok.length)+' to check</div></div>'+
  '<p class="mgNote">Totals include consultants with the latest report and valid sales and collection targets. Pace uses MTD targets. Monthly progress uses full-month targets.</p>'+metrics+alertBlock+historyChart()+rollup+
  '<div class="mgBox mgCoach"><h3>Coaching priorities</h3><p>Gaps to MTD targets · largest collection gaps first</p><div class="mgAreas">'+(cards||(!ok.length?'Waiting for complete reports.':'All included consultants are on pace.'))+'</div></div>'+profile+
  '<div class="mgBox"><div class="mgFlex"><h3>Consultants · '+visible.length+'</h3><div class="mgFlex">'+select('status','Show',[['','Everyone'],['behind','Behind pace'],['good','On pace'],['missing','Check reports']])+select('sort','Sort by',[['risk','Needs attention'],['collection','Collection pace'],['sales','Sales pace'],['name','Name']])+'</div></div><p>Choose a name for daily requirements. Amounts in AED. MBC, CB and lines show actual / target.</p><div class="mgScroll"><table><thead><tr><th>Consultant</th><th>Status</th><th>Sales</th><th>Collection</th><th>MBC</th><th>CB</th><th>Lines/day</th><th>Report</th></tr></thead><tbody>'+table+'</tbody></table>'+(table?'':'<p>No matching consultants.</p>')+'</div></div>')+'</div></div>';
@@ -5419,10 +5527,11 @@ function legacyRec(ym,id,p){
  'M3 6h18v13H3zM3 10h18M7 15h4',
  'M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 21v-2a7 5 0 0 1 14 0v2M19 6v6m-3-3h6',
  'M4 19V13M11 19V5M18 19V9M2 21h20'];
+ const prorate16=g=>Number.isFinite(g)&&g>=0&&w.total>0&&w.elapsed>0&&w.elapsed<=w.total?Math.ceil(g*w.elapsed/w.total-1e-8):null;
  let tile=0;
  const card=(color,title,badge,value,desc,progress,details,key,gap,tip)=>{
  const j=tile++,tone=/achieved|Great|Outstanding|Growing|Goal/.test(badge)?'good':/attention|Recover/.test(badge)?'warn':'';
- return '<section class="rcTile" style="--rc:'+color+';--tint:'+['#fff1f2','#fff7e4','#fff2e9','#e6f7f4'][j]+'"><div class="rcTitle"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[j]+'"/></svg><strong>'+title+'</strong><span class="rcBadge '+tone+'">'+badge+'</span></div><div class="rcBig">'+value+'</div>'+desc+bar(progress)+'<div class="rcDetail">'+details+'</div><div class="rcFoot"><div class="rcKey">'+key+'</div><strong class="rcGap">'+gap+'</strong><div class="rcTip">'+tip+'</div></div></section>';
+ return '<section class="rcTile" style="--rc:'+color+';--tint:'+['#fff1f2','#fff7e4','#fff2e9','#e6f7f4'][j]+'"><div class="rcTitle"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[j]+'"/></svg><strong>'+title+'</strong><span class="rcBadge '+tone+'">'+badge+'</span></div><div class="rcBig">'+value+'</div>'+desc+'<div class="rcDetail">'+details+'</div><div class="rcFoot"><div class="rcKey">'+key+'</div><strong class="rcGap">'+gap+'</strong><div class="rcTip">'+tip+'</div></div></section>';
  };
  const actions=[],add=(name,text,priority)=>actions.push({name,text,priority});
  const next=(tiers,x,target)=>[...tiers,...(target>0?[{min:target}]:[])].filter(b=>b.min!=null&&(b.min>x+1e-9||b.incl===false&&Math.abs(b.min-x)<1e-9)).sort((a,b)=>a.min-b.min)[0];
@@ -5431,12 +5540,12 @@ function legacyRec(ym,id,p){
   const title=sales?'Sales achievement':'Collection performance',amt=sales?i.sales:i.std+i.cod,goal=sales?t.sales:t.collection;
   const pct=goal>0?100*amt/goal:null,b=pct==null?null:next(sales?m.sales.stf:m.collection.tiers,pct,100);
   const pace=sales?p.a?.salesMtdTarget:p.a?.collectionMtdTarget;
-  const paceRow=pace>0?row(sales?'Sales Target MTD':'Collection Target MTD',cash(pace))+row('Against MTD target',(100*amt/pace).toFixed(1)+'% · '+(Math.abs(amt-pace)<0.005?'On target':cash(Math.abs(amt-pace))+(amt<pace?' behind':' ahead'))):row('MTD target','Unavailable');
+  const pair16=band16('Monthly target',amt,goal,'money',false,sales?'sales':'collection',pace)+band16('MTD target',amt,pace,'money',true,sales?'sales':'collection');
   const threshold=b?(b.incl===false?'above ':'')+num(b.min)+'%':'';
   const gap=b?Math.max(0,((b.incl===false?Math.floor(goal*b.min+1e-7)+1:Math.ceil(goal*b.min-1e-7))-Math.round(amt*100))/100):0;
   const tip=b?(sales?'Generate ':'Collect ')+cash(gap)+' more to finish '+(b.incl===false?'above ':'at ')+num(b.min)+'% of target.':pct==null?'Ask your manager to confirm the monthly target.':'All milestones reached. Keep it up!';
   add(sales?'Sales':'Collection',tip,pct==null?5:!b?9:sales&&pct<gate?-1:pct>=100?2+pct/100:pct/100);
-  return card(sales?'#c30b16':'#d29b00',title,pct==null?'Target pending':label(pct<100?Math.min(99.9,+pct.toFixed(1)):pct),pct==null?'—':pct<100&&pct>=99.95?'<span>&lt;100%</span>':pct.toFixed(1)+'%','MTD achievement against monthly target',pct||0,row(sales?'MTD sales':'MTD collection',cash(amt))+row(sales?'Monthly sales target':'Monthly collection target',goal>0?cash(goal):'—')+paceRow,b?'Gap to next milestone · '+threshold:'Monthly progress',b?cash(gap):pct==null?'Target pending':'Goal reached',active&&b&&w.left>0?cash(Math.ceil(gap*100/w.left-1e-7)/100)+' per remaining billing day':active?tip:'');
+  return card(sales?'#c30b16':'#d29b00',title,pct==null?'Target pending':label(pct<100?Math.min(99.9,+pct.toFixed(1)):pct),pct==null?'—':pct<100&&pct>=99.95?'<span>&lt;100%</span>':pct.toFixed(1)+'%','MTD achievement against monthly target',pct||0,pair16,b?'Gap to next milestone · '+threshold:'Monthly progress',b?cash(gap):pct==null?'Target pending':'Goal reached',active&&b&&w.left>0?cash(Math.ceil(gap*100/w.left-1e-7)/100)+' per remaining billing day':active?tip:'');
  }
  const cb=next(m.customer.cb,i.cb,t.cb)?.min,mb=next(m.customer.mbc,i.mbc,t.mbc)?.min,line=next(m.lines.tiers,i.lines,t.lines)?.min;
  const customer=[mb!=null?'Activate '+num(mb-i.mbc)+' more buying customers.':'',cb!=null?'Grow customer balance from '+sign(i.cb)+' to '+sign(cb)+'.':''].filter(Boolean).join(' ')||'Maintain your customer base.';
@@ -5492,8 +5601,8 @@ function legacyRec(ym,id,p){
  }
  const [forecastPanel,trendPanel]=outlook();
  const cards=part('sales',financial(true))+part('collection',financial(false))+
- part('customers',card('#e47b25','Customer development',i.cb>0?'Growing':i.cb<0?'Recover customers':'Steady',sign(i.cb)+' CB','Customer balance',cb>0?100*i.cb/cb:i.cb>=0?100:0,row('Monthly CB target',t.cb!=null?sign(t.cb):'—')+row('Monthly buyer target',esc(t.mbc??'—'))+row('Next CB milestone',cb!=null?sign(cb):'Reached'),'Monthly buying customers',num(i.mbc)+(mb?' / '+num(mb):' · top milestone')+bar(mb?100*i.mbc/mb:100),active?customer:''))+
- part('lines',card('#009683','Lines per day',line?'Keep pushing':'Goal reached',num(i.lines)+' lines/day','Average per billing day',line?100*i.lines/line:100,row('Next milestone',line?num(line)+' lines/day':'Reached')+row('Monthly lines/day target',esc(t.lines??'—'))+(active&&needed!=null?row('Required average from now',num(needed)+' lines/day'):''),'Daily productivity gap',line?'+'+num(line-i.lines)+' lines/day':'Goal reached',gate>0?'Sales rule · At least '+num(gate)+'% of monthly sales target '+(salesPct==null?'(target pending)':salesPct>=gate?'✓':'(not yet reached)'):''));
+ part('customers',card('#e47b25','Customer development',i.cb>0?'Growing':i.cb<0?'Recover customers':'Steady',sign(i.cb)+' CB','Customer balance',cb>0?100*i.cb/cb:i.cb>=0?100:0,'<div class="duo16">'+band16('Monthly CB',i.cb,t.cb,'CB',false,'',null,cb)+band16('Monthly buyers',i.mbc,t.mbc,'buyers',false,'',null,mb)+band16('MTD CB · est.',i.cb,prorate16(t.cb),'CB',true)+band16('MTD buyers · est.',i.mbc,prorate16(t.mbc),'buyers',true)+'</div>','Next CB milestone',cb!=null?sign(cb):'Reached',active?customer:''))+
+ part('lines',card('#009683','Lines per day',line?'Keep pushing':'Goal reached',num(i.lines)+' lines/day','Average per billing day',line?100*i.lines/line:100,band16('Monthly average target',i.lines,t.lines,'lines',false,'',null,line)+band16('MTD daily average',i.lines,t.lines,'lines',true)+row('Next milestone',line!=null?num(line)+' lines/day':'Reached')+(active&&needed!=null?row('Required average from now',num(needed)+' lines/day'):''),'Daily productivity gap',line?'+'+num(line-i.lines)+' lines/day':'Goal reached',gate>0?'Sales rule · At least '+num(gate)+'% of monthly sales target '+(salesPct==null?'(target pending)':salesPct>=gate?'✓':'(not yet reached)'):''));
  function focusPanel(){
   if(!active)return '';
   const fraction=w.total>0&&w.elapsed>0&&w.elapsed<=w.total?w.elapsed/w.total:null;
